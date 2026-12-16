@@ -69,7 +69,10 @@ class AppState extends ChangeNotifier {
 
   Settings settings = Settings();
   Schedule? schedule;
-  Object? streets;
+  Object? _streets;
+
+  /// Справочник улиц (для подсказок адреса), если сайт ДТЭК его отдал.
+  Object? get streets => _client.streets(region) ?? _streets;
   HouseInfo? house;
   DateTime? lastFetch;
   String? error;
@@ -120,29 +123,31 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     final r = region;
     try {
-      final page = await _client.fetchPage(r);
+      final fresh = await _client.fetchSchedule(r);
       if (r.code != settings.region) return; // регион сменили во время загрузки
       final group = settings.group;
       final old = schedule;
-      schedule = page.schedule;
-      streets = page.streets;
+      schedule = fresh;
+      _streets = _client.streets(r) ?? _streets;
       lastFetch = DateTime.now();
       error = null;
       if (group != null &&
           old != null &&
           settings.notifyOnUpdate &&
-          ScheduleCodec.fingerprint(old, group) != ScheduleCodec.fingerprint(page.schedule, group)) {
+          ScheduleCodec.fingerprint(old, group) != ScheduleCodec.fingerprint(fresh, group)) {
         await _notifier.showNow('График отключений изменился',
             'Очередь ${Schedule.label(group)}: проверьте новое расписание');
       }
-      await _prefs?.setString('cache_${r.code}', jsonEncode(ScheduleCodec.encode(page.schedule)));
+      await _prefs?.setString('cache_${r.code}', jsonEncode(ScheduleCodec.encode(fresh)));
       await _prefs?.setString('lastFetch_${r.code}', lastFetch!.toIso8601String());
       await _reschedule();
       if (settings.street.isNotEmpty && settings.house.isNotEmpty) {
         unawaited(_refreshHouse());
       }
     } catch (e) {
-      error = e is ParseException ? e.message : 'Нет связи с сайтом ДТЭК. Показан сохранённый график.';
+      error = e is ParseException
+          ? e.message
+          : 'Нет связи с источником графиков. ${schedule != null ? 'Показан сохранённый график.' : ''}';
     } finally {
       loading = false;
       notifyListeners();
@@ -191,7 +196,7 @@ class AppState extends ChangeNotifier {
       ..street = ''
       ..house = '';
     house = null;
-    streets = null;
+    _streets = null;
     schedule = null;
     final c = _prefs?.getString('cache_$code');
     if (c != null) schedule = ScheduleCodec.decode(jsonDecode(c) as Map);

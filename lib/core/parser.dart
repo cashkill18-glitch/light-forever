@@ -51,16 +51,48 @@ class DtekParser {
         ?.group(1);
     final updateFact = (fact is Map ? fact['update'] : null)?.toString() ??
         (preset is Map ? preset['updateFact'] : null)?.toString();
+    final attention = extractObject(html, 'DisconSchedule.attention');
     return PageData(
       schedule: Schedule(
         days: parseFact(fact),
         plan: parsePreset(preset),
         updated: updateFact,
+        attention: _attention(attention),
+        source: 'dtek',
       ),
       csrf: csrf,
       streets: extractObject(html, 'DisconSchedule.streets'),
       updateFact: updateFact,
     );
+  }
+
+  /// Разбор JSON из открытого зеркала: те же объекты fact/preset, что и на сайте ДТЭК.
+  static Schedule parseMirror(String body) {
+    final j = jsonDecode(body);
+    if (j is! Map || (j['fact'] == null && j['preset'] == null)) {
+      throw ParseException('Зеркало графиков вернуло неожиданные данные.');
+    }
+    final fact = j['fact'], preset = j['preset'];
+    final days = parseFact(fact);
+    final plan = parsePreset(preset);
+    if (days.isEmpty && plan.isEmpty) {
+      throw ParseException('В зеркале нет графика для этого региона.');
+    }
+    return Schedule(
+      days: days,
+      plan: plan,
+      updated: (fact is Map ? fact['update'] : null)?.toString() ??
+          (preset is Map ? preset['updateFact'] : null)?.toString(),
+      attention: _attention(j['attention']),
+      source: 'mirror',
+    );
+  }
+
+  static String? _attention(Object? a) {
+    final t = a is Map ? a['text'] : a;
+    if (t is! String) return null;
+    final clean = t.replaceAll(RegExp(r'<[^>]+>'), ' ').replaceAll('\u200b', '').replaceAll(RegExp(r'[ \t]+'), ' ').trim();
+    return clean.isEmpty ? null : clean;
   }
 
   static List<DaySchedule> parseFact(Object? fact) {

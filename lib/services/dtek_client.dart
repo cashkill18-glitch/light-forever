@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
 import '../core/parser.dart';
 import '../core/region.dart';
+import '../core/schedule.dart';
 
 /// HTTP-клиент сайта ДТЭК: держит cookies и CSRF-токен между запросами.
 class DtekClient {
@@ -19,6 +21,35 @@ class DtekClient {
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
     'Accept-Language': 'uk-UA,uk;q=0.9,ru;q=0.8,en;q=0.7',
   };
+
+  /// Загружает график: сначала из открытого зеркала (не блокируется),
+  /// при неудаче — напрямую со страницы ДТЭК.
+  Future<Schedule> fetchSchedule(Region region) async {
+    Object? mirrorError;
+    final uri = region.mirrorUri;
+    if (uri != null) {
+      try {
+        final res = await _http.get(uri, headers: {'Accept': 'application/json'}).timeout(_timeout);
+        if (res.statusCode == 200) {
+          final s = DtekParser.parseMirror(utf8.decode(res.bodyBytes));
+          // Справочник улиц для поиска по адресу пробуем взять с сайта ДТЭК, не мешая основному графику.
+          unawaited(fetchPage(region).then((_) {}, onError: (_) {}));
+          return s;
+        }
+        mirrorError = ParseException('Зеркало графиков ответило кодом ${res.statusCode}.');
+      } catch (e) {
+        mirrorError = e;
+      }
+    }
+    try {
+      return (await fetchPage(region)).schedule;
+    } catch (e) {
+      throw mirrorError ?? e;
+    }
+  }
+
+  /// Справочник улиц, если страница ДТЭК уже загружалась.
+  Object? streets(Region region) => _pages[region.code]?.streets;
 
   /// Загружает страницу отключений региона и разбирает график.
   Future<PageData> fetchPage(Region region) async {
@@ -41,7 +72,13 @@ class DtekClient {
   /// Определяет очередь и текущее отключение по адресу.
   Future<HouseInfo?> lookupHouse(Region region,
       {String city = '', required String street, required String house}) async {
-    final page = _pages[region.code] ?? await fetchPage(region);
+    final PageData page;
+    try {
+      page = _pages[region.code] ?? await fetchPage(region);
+    } on ParseException {
+      throw ParseException('Сайт ДТЭК сейчас не пускает автоматические запросы, поэтому адрес не проверить. '
+          'Выберите очередь вручную ниже: её можно узнать на сайте ДТЭК в браузере.');
+    }
     final res = await _http
         .post(region.ajaxUri,
             headers: {

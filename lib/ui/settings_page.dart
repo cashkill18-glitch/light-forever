@@ -4,7 +4,9 @@ import '../core/parser.dart';
 import '../core/region.dart';
 import '../core/schedule.dart';
 import '../services/app_state.dart';
-import 'widgets.dart';
+import 'deco.dart';
+import 'now_page.dart';
+import 'theme.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, required this.state});
@@ -52,8 +54,8 @@ class _SettingsPageState extends State<SettingsPage> {
     final region = state.region;
 
     Widget section(String title) => Padding(
-          padding: const EdgeInsets.only(top: 28, bottom: 10),
-          child: Text(title, style: t.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
+          padding: const EdgeInsets.only(top: 18, bottom: 4),
+          child: DecoHeading(title, size: 16),
         );
 
     return ListView(
@@ -62,7 +64,7 @@ class _SettingsPageState extends State<SettingsPage> {
         Narrow(
           maxWidth: 560,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Настройки', style: t.titleMedium),
+            PageHeader(state: state, title: 'Настройки'),
             section('Регион'),
             DropdownMenu<String>(
               key: ValueKey('region-${s.region}'),
@@ -105,9 +107,9 @@ class _SettingsPageState extends State<SettingsPage> {
               icon: _busy
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.search),
-              label: const Text('Определить очередь'),
+              label: const Text('ОПРЕДЕЛИТЬ ОЧЕРЕДЬ'),
             ),
-            if (_msg != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_msg!)),
+            if (_msg != null) Notice(text: _msg!, icon: Icons.info_outline),
             section('Очередь'),
             if (groups.isEmpty)
               Text('Список очередей появится после загрузки графика.', style: t.bodySmall)
@@ -155,9 +157,10 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             const SizedBox(height: 28),
             Text(
-              'Данные берутся с официальных сайтов ДТЭК (${region.shutdownsUri.host}). '
-              'Время — киевское. Приложение не связано с ДТЭК.',
-              style: t.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              'Графики ДТЭК берутся из открытого зеркала github.com/Baskerville42/outage-data-ua '
+              '(оно обновляется каждые несколько минут), а если оно недоступно — с сайта ${region.shutdownsUri.host}. '
+              'Время — киевское. Light Forever не связан с ДТЭК.',
+              style: const TextStyle(fontSize: 12, color: Deco.goldDim, height: 1.4),
             ),
           ]),
         ),
@@ -205,8 +208,9 @@ class _SuggestState extends State<_Suggest> {
       optionsViewBuilder: (context, onSelected, opts) => Align(
         alignment: Alignment.topLeft,
         child: Material(
-          elevation: 4,
-          borderRadius: BorderRadius.circular(12),
+          elevation: 8,
+          color: Deco.ink,
+          shape: const Border.fromBorderSide(BorderSide(color: Deco.goldDim)),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 280, maxWidth: 520),
             child: ListView(

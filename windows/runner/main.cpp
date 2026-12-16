@@ -27,7 +27,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1000, 720);
-  if (!window.Create(L"\u0421\u0432\u0435\u0442 \u0414\u0422\u042d\u041a", origin, size)) {
+  if (!window.Create(L"Light Forever", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

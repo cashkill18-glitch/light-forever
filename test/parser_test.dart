@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dtek_svitlo/core/parser.dart';
 import 'package:dtek_svitlo/core/schedule.dart';
@@ -119,5 +120,20 @@ void main() {
     expect(b.hasOutage, isTrue);
     expect(b.outageType, 'Екстренні відключення');
     expect(DtekParser.parseHome(body, '99'), isNull);
+  });
+
+  test('parses open mirror JSON (real snapshot)', () {
+    final s = DtekParser.parseMirror(File('test/fixtures/mirror_kyiv.json').readAsStringSync());
+    expect(s.source, 'mirror');
+    expect(s.days, isNotEmpty);
+    expect(s.groups, contains('GPV1.1'));
+    expect(s.days.first.groups['GPV1.1'], hasLength(48));
+    expect(s.plan, hasLength(7));
+    expect(s.updated, isNotNull);
+    expect(s.attention, isNot(contains('\u200b')));
+  });
+
+  test('mirror JSON without schedule throws', () {
+    expect(() => DtekParser.parseMirror('{"regionId":"x"}'), throwsA(isA<ParseException>()));
   });
 }

@@ -3,30 +3,27 @@ import 'package:material_ui/material_ui.dart';
 import 'services/app_state.dart';
 import 'services/kyiv_time.dart';
 import 'ui/shell.dart';
+import 'ui/theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   KyivTime.init();
   final state = AppState();
   state.init();
-  runApp(SvitloApp(state: state));
+  runApp(LightForeverApp(state: state));
 }
 
-class SvitloApp extends StatelessWidget {
-  const SvitloApp({super.key, required this.state});
+class LightForeverApp extends StatelessWidget {
+  const LightForeverApp({super.key, required this.state});
   final AppState state;
 
   @override
   Widget build(BuildContext context) {
-    ThemeData theme(Brightness b) => ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFFFC233), brightness: b),
-          visualDensity: VisualDensity.standard,
-        );
     return MaterialApp(
-      title: 'Свет ДТЭК',
+      title: 'Light Forever',
       debugShowCheckedModeBanner: false,
-      theme: theme(Brightness.light),
-      darkTheme: theme(Brightness.dark),
+      theme: Deco.theme(),
+      themeMode: ThemeMode.dark,
       home: Shell(state: state),
     );
   }

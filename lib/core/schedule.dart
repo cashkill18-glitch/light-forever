@@ -65,7 +65,13 @@ class DaySchedule {
 
 /// Все известные дни + метаданные.
 class Schedule {
-  Schedule({required this.days, this.updated, this.plan = const {}});
+  Schedule({required this.days, this.updated, this.plan = const {}, this.attention, this.source});
+
+  /// Объявление ДТЭК над графиком (например, «сегодня действуют стабилизационные отключения»).
+  final String? attention;
+
+  /// Откуда взят график: 'mirror' или 'dtek'.
+  final String? source;
 
   /// Фактические графики (обычно сегодня и завтра), по возрастанию даты.
   final List<DaySchedule> days;
@@ -146,6 +152,8 @@ class ScheduleCodec {
 
   static Map<String, Object?> encode(Schedule s) => {
         'updated': s.updated,
+        'attention': s.attention,
+        'source': s.source,
         'days': [
           for (final d in s.days)
             {
@@ -158,6 +166,8 @@ class ScheduleCodec {
 
   static Schedule decode(Map j) => Schedule(
         updated: j['updated'] as String?,
+        attention: j['attention'] as String?,
+        source: j['source'] as String?,
         days: [
           for (final d in (j['days'] as List? ?? const []))
             DaySchedule(

@@ -24,19 +24,27 @@ void main() {
     testWidgets('renders all tabs at ${size.width}x${size.height}', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(SvitloApp(state: fakeState()));
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await tester.pumpWidget(LightForeverApp(state: fakeState()));
       await tester.pump();
-      expect(find.textContaining('Очередь 1.1'), findsOneWidget);
-      expect(size.width >= 720 ? find.byType(NavigationRail) : find.byType(NavigationBar), findsOneWidget);
-
-      await tester.tap(find.text('Графики'));
       await tester.pumpAndSettle();
-      expect(find.text('Графики по очередям'), findsOneWidget);
+      expect(find.text('ОЧЕРЕДЬ 1.1'), findsOneWidget);
+      expect(find.text('LIGHT FOREVER'), size.width >= 760 ? findsNothing : findsOneWidget);
+      expect(find.textContaining('08–09'), findsOneWidget);
 
-      await tester.tap(find.text('Настройки').last);
+      await tester.tap(find.textContaining('ЗАВТРА').first);
       await tester.pumpAndSettle();
-      expect(find.text('Определить очередь'), findsOneWidget);
+
+      await tester.tap(find.text('ГРАФИКИ'));
+      await tester.pumpAndSettle();
+      expect(find.text('1.2'), findsOneWidget);
+
+      await tester.tap(find.text('НАСТРОЙКИ').last);
+      await tester.pumpAndSettle();
+      expect(find.text('ОПРЕДЕЛИТЬ ОЧЕРЕДЬ'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

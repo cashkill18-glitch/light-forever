@@ -34,7 +34,7 @@ class Notifier {
             requestSoundPermission: false,
           ),
           windows: WindowsInitializationSettings(
-            appName: 'Свет ДТЭК',
+            appName: 'Light Forever',
             appUserModelId: 'ua.svitlo.dtek_svitlo',
             guid: '6f1c2a8e-3d0b-4f57-9a43-2e8b1c7d5a90',
           ),
