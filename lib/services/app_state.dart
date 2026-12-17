@@ -166,27 +166,6 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Определяет очередь по адресу и сохраняет её. Возвращает текст ошибки или null.
-  Future<String?> lookupAddress(String city, String street, String houseNum) async {
-    try {
-      final info = await _client.lookupHouse(region, city: city, street: street, house: houseNum);
-      if (info == null || info.group == null) {
-        return 'Дом не найден. Проверьте улицу и номер дома (как на сайте ДТЭК).';
-      }
-      settings
-        ..city = city
-        ..street = street
-        ..house = houseNum
-        ..group = info.group;
-      house = info;
-      await _prefs?.setString('house', jsonEncode(info.toJson()));
-      await _save();
-      return null;
-    } catch (e) {
-      return e is ParseException ? e.message : 'Не удалось связаться с сайтом ДТЭК.';
-    }
-  }
-
   Future<void> setRegion(String code) async {
     if (code == settings.region) return;
     settings
@@ -202,11 +181,64 @@ class AppState extends ChangeNotifier {
     if (c != null) schedule = ScheduleCodec.decode(jsonDecode(c) as Map);
     await _prefs?.remove('house');
     await _save();
+    unawaited(loadDirectory());
     await refresh();
   }
 
+  /// Выбор очереди: интерфейс обновляется сразу, сохранение и уведомления — следом.
   Future<void> setGroup(String? g) async {
+    if (settings.group == g) return;
     settings.group = g;
+    notifyListeners();
+    await _save();
+  }
+
+  bool directoryLoading = false;
+  String? directoryError;
+
+  /// Загружает справочник населённых пунктов и улиц с сайта ДТЭК.
+  Future<void> loadDirectory() async {
+    if (directoryLoading || streets != null) return;
+    directoryLoading = true;
+    directoryError = null;
+    notifyListeners();
+    try {
+      _streets = await _client.loadStreets(region);
+      if (_streets == null) directoryError = 'ДТЭК не отдал список улиц.';
+    } catch (e) {
+      directoryError = e is ParseException
+          ? 'Сайт ДТЭК сейчас не пускает автоматические запросы, поэтому списка улиц нет. '
+              'Выберите очередь вручную ниже.'
+          : 'Не удалось связаться с сайтом ДТЭК.';
+    } finally {
+      directoryLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Дома на улице (номер → очередь). Возвращает (дома, ошибка).
+  Future<(Map<String, HouseInfo>, String?)> housesFor(String city, String street) async {
+    try {
+      final h = await _client.houses(region, city: city, street: street);
+      return (h, h.isEmpty ? 'ДТЭК не нашёл домов на этой улице.' : null);
+    } catch (e) {
+      return (
+        const <String, HouseInfo>{},
+        e is ParseException ? e.message : 'Не удалось связаться с сайтом ДТЭК.',
+      );
+    }
+  }
+
+  /// Сохраняет выбранный из списка адрес и его очередь.
+  Future<void> chooseHouse(String city, String street, String houseNum, HouseInfo info) async {
+    settings
+      ..city = city
+      ..street = street
+      ..house = houseNum
+      ..group = info.group ?? settings.group;
+    house = info;
+    notifyListeners();
+    await _prefs?.setString('house', jsonEncode(info.toJson()));
     await _save();
   }
 

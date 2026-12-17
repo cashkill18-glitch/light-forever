@@ -72,6 +72,20 @@ class DtekClient {
   /// Определяет очередь и текущее отключение по адресу.
   Future<HouseInfo?> lookupHouse(Region region,
       {String city = '', required String street, required String house}) async {
+    final all = await houses(region, city: city, street: street);
+    final norm = house.trim().toLowerCase();
+    for (final e in all.entries) {
+      if (e.key.toLowerCase() == norm) return e.value;
+    }
+    return null;
+  }
+
+  /// Загружает справочник улиц (страницу ДТЭК), если его ещё нет.
+  Future<Object?> loadStreets(Region region) async =>
+      (_pages[region.code] ?? await fetchPage(region)).streets;
+
+  /// Все дома улицы с их очередями.
+  Future<Map<String, HouseInfo>> houses(Region region, {String city = '', required String street}) async {
     final PageData page;
     try {
       page = _pages[region.code] ?? await fetchPage(region);
@@ -106,7 +120,7 @@ class DtekClient {
     if (DtekParser.isBlocked(res.body)) {
       throw ParseException('Сайт ДТЭК временно не пустил запрос (антибот-защита).');
     }
-    return DtekParser.parseHome(res.body, house);
+    return DtekParser.parseHouses(res.body);
   }
 
   Map<String, String> _cookieHeader(Region r) {

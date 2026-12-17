@@ -41,7 +41,9 @@ class _SchedulePageState extends State<SchedulePage> {
             if (day != null)
               Text(dateLong(day.date) + (day.isPlan ? ' · предварительный план' : ''),
                   style: const TextStyle(fontSize: 13, color: Deco.muted)),
-            const SizedBox(height: 18),
+            const SizedBox(height: 12),
+            if (s != null && day != null)
+              const Padding(padding: EdgeInsets.only(left: 72, right: 8, bottom: 4), child: _HourAxis()),
             if (s == null)
               const Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator()))
             else if (day == null)
@@ -55,54 +57,15 @@ class _SchedulePageState extends State<SchedulePage> {
                   key: ValueKey('$_day-$g'),
                   delay: i * .04,
                   offset: 14,
-                  child: InkWell(
+                  child: _QueueRow(
+                    group: g,
+                    mine: g == mine,
+                    slots: day.groups[g] ?? List.filled(48, Slot.unknown),
+                    now: _day == 0 ? now : null,
                     onTap: () => state.setGroup(g),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Row(children: [
-                        SizedBox(
-                          width: 52,
-                          child: Row(children: [
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 300),
-                              width: g == mine ? 4 : 0,
-                              height: 22,
-                              color: Deco.gold,
-                            ),
-                            SizedBox(width: g == mine ? 6 : 0),
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(Schedule.label(g),
-                                    style: Deco.display(17,
-                                        weight: g == mine ? 700 : 400,
-                                        color: g == mine ? Deco.gold : Deco.cream,
-                                        spacing: 1)),
-                              ),
-                            ),
-                          ]),
-                        ),
-                        Expanded(
-                          child: DayStrip(
-                            slots: day.groups[g] ?? List.filled(48, Slot.unknown),
-                            now: _day == 0 ? now : null,
-                            highlight: g == mine,
-                          ),
-                        ),
-                      ]),
-                    ),
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.only(left: 52, top: 6),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (final h in [0, 3, 6, 9, 12, 15, 18, 21, 24])
-                      Text('$h'.padLeft(2, '0'), style: Deco.display(11, weight: 400, color: Deco.muted, spacing: 0)),
-                  ],
-                ),
-              ),
+              const Padding(padding: EdgeInsets.only(left: 72, right: 8, top: 4), child: _HourAxis()),
               const SizedBox(height: 24),
               const Legend(),
               const SizedBox(height: 10),
@@ -112,6 +75,88 @@ class _SchedulePageState extends State<SchedulePage> {
           ]),
         ),
       ],
+    );
+  }
+}
+
+/// Подписи часов над и под сеткой: каждый час, если хватает места, иначе через три.
+class _HourAxis extends StatelessWidget {
+  const _HourAxis();
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        const gap = 3.0;
+        final cw = (c.maxWidth - gap * 23) / 24;
+        final every = cw >= 26 ? 1 : (cw >= 13 ? 2 : 3);
+        return SizedBox(
+          height: 16,
+          child: Stack(children: [
+            for (var h = 0; h < 24; h += every)
+              Positioned(
+                left: h * (cw + gap),
+                width: cw,
+                child: Text(h.toString().padLeft(2, '0'),
+                    textAlign: TextAlign.center,
+                    style: Deco.display(11, weight: 500, color: Deco.muted, spacing: 0)),
+              ),
+          ]),
+        );
+      });
+}
+
+/// Строка очереди: своя очередь выделяется сразу — золотая плашка с номером и подсветка строки.
+class _QueueRow extends StatelessWidget {
+  const _QueueRow({required this.group, required this.mine, required this.slots, required this.now, required this.onTap});
+  final String group;
+  final bool mine;
+  final List<Slot> slots;
+  final DateTime? now;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: mine,
+      label: 'Очередь ${Schedule.label(group)}',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            margin: const EdgeInsets.symmetric(vertical: 3),
+            padding: const EdgeInsets.fromLTRB(6, 6, 8, 6),
+            decoration: BoxDecoration(
+              color: mine ? Deco.gold.withValues(alpha: .12) : Colors.transparent,
+              border: Border.all(color: mine ? Deco.gold : Colors.transparent, width: 1.5),
+            ),
+            child: Row(children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                width: 52,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: ShapeDecoration(
+                  color: mine ? Deco.gold : Colors.transparent,
+                  shape: BeveledRectangleBorder(
+                    borderRadius: const BorderRadius.all(Radius.circular(5)),
+                    side: BorderSide(color: mine ? Deco.gold : Deco.goldDim),
+                  ),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(Schedule.label(group),
+                      style: Deco.display(17, weight: mine ? 700 : 400, color: mine ? Deco.black : Deco.cream, spacing: .5)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: DayStrip(slots: slots, now: now, highlight: mine, height: 30)),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }

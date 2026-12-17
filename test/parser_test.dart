@@ -120,6 +120,13 @@ void main() {
     expect(b.hasOutage, isTrue);
     expect(b.outageType, 'Екстренні відключення');
     expect(DtekParser.parseHome(body, '99'), isNull);
+    expect(DtekParser.parseHouses(body).keys, ['12', '12А']);
+  });
+
+  test('natural sort of house numbers', () {
+    final l = ['10', '2', '10А', '1/3', '1', '21'];
+    l.sort(DtekParser.naturalCompare);
+    expect(l, ['1', '1/3', '2', '10', '10А', '21']);
   });
 
   test('parses open mirror JSON (real snapshot)', () {

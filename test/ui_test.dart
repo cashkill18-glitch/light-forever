@@ -28,7 +28,8 @@ void main() {
           const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-      await tester.pumpWidget(LightForeverApp(state: fakeState()));
+      final state = fakeState();
+      await tester.pumpWidget(LightForeverApp(state: state));
       await tester.pump();
       await tester.pumpAndSettle();
       expect(find.text('ОЧЕРЕДЬ 1.1'), findsOneWidget);
@@ -41,10 +42,16 @@ void main() {
       await tester.tap(find.text('ГРАФИКИ'));
       await tester.pumpAndSettle();
       expect(find.text('1.2'), findsOneWidget);
+      // Выбор очереди виден сразу, без ожидания сохранения.
+      await tester.tap(find.text('1.2'));
+      await tester.pump();
+      expect(state.settings.group, 'GPV1.2');
 
       await tester.tap(find.text('НАСТРОЙКИ').last);
       await tester.pumpAndSettle();
-      expect(find.text('ОПРЕДЕЛИТЬ ОЧЕРЕДЬ'), findsOneWidget);
+      expect(find.text('МОЯ ОЧЕРЕДЬ'), findsOneWidget);
+      // В тестах сети нет: показывается либо выбор улицы, либо кнопка повтора.
+      expect(find.text('Улица').evaluate().isNotEmpty || find.text('Попробовать снова').evaluate().isNotEmpty, isTrue);
       expect(tester.takeException(), isNull);
     });
   }

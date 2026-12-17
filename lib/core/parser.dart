@@ -174,36 +174,62 @@ class DtekParser {
     return null;
   }
 
-  /// Ответ `POST /ua/ajax` с `method=getHomeNum`.
-  static HouseInfo? parseHome(String body, String house) {
-    final json = jsonDecode(body);
-    if (json is! Map || json['data'] is! Map) return null;
-    final data = json['data'] as Map;
-    final norm = house.trim().toLowerCase();
-    Object? entry = data[house.trim()];
-    if (entry == null) {
-      for (final e in data.entries) {
-        if ('${e.key}'.trim().toLowerCase() == norm) entry = e.value;
-      }
+  /// Ответ `POST /ua/ajax` с `method=getHomeNum`: номер дома → очередь и текущее отключение.
+  static Map<String, HouseInfo> parseHouses(String body) {
+    Object? json;
+    try {
+      json = jsonDecode(body);
+    } on FormatException {
+      throw ParseException('Сайт ДТЭК вернул не тот ответ. Повторите позже.');
     }
-    if (entry is! Map) return null;
-    final reasons = entry['sub_type_reason'];
-    final group = reasons is List && reasons.isNotEmpty ? '${reasons.first}' : null;
+    if (json is! Map || json['data'] is! Map) return const {};
     String? s(Object? v) => v == null || '$v'.trim().isEmpty ? null : '$v'.trim();
-    return HouseInfo(
-      group: group,
-      outageType: s(entry['sub_type']) ?? s(entry['type']),
-      outageStart: s(entry['start_date']),
-      outageEnd: s(entry['end_date']),
-    );
+    final res = <String, HouseInfo>{};
+    for (final e in (json['data'] as Map).entries) {
+      final entry = e.value;
+      final key = '${e.key}'.trim();
+      if (entry is! Map || key.isEmpty) continue;
+      final reasons = entry['sub_type_reason'];
+      res[key] = HouseInfo(
+        group: reasons is List && reasons.isNotEmpty ? '${reasons.first}' : null,
+        outageType: s(entry['sub_type']) ?? s(entry['type']),
+        outageStart: s(entry['start_date']),
+        outageEnd: s(entry['end_date']),
+      );
+    }
+    final keys = res.keys.toList()..sort(naturalCompare);
+    return {for (final k in keys) k: res[k]!};
+  }
+
+  static HouseInfo? parseHome(String body, String house) {
+    final all = parseHouses(body);
+    final norm = house.trim().toLowerCase();
+    for (final e in all.entries) {
+      if (e.key.toLowerCase() == norm) return e.value;
+    }
+    return null;
+  }
+
+  /// Сравнение «по-человечески»: 2 < 10 < 10А < 10/1.
+  static int naturalCompare(String a, String b) {
+    final ra = RegExp(r'\d+|\D+').allMatches(a.toLowerCase()).map((m) => m[0]!).toList();
+    final rb = RegExp(r'\d+|\D+').allMatches(b.toLowerCase()).map((m) => m[0]!).toList();
+    for (var i = 0; i < ra.length && i < rb.length; i++) {
+      final na = int.tryParse(ra[i]), nb = int.tryParse(rb[i]);
+      final c = na != null && nb != null ? na.compareTo(nb) : ra[i].compareTo(rb[i]);
+      if (c != 0) return c;
+    }
+    return ra.length.compareTo(rb.length);
   }
 
   /// Список улиц для населённого пункта (или всех улиц в Киеве).
   static List<String> streetsFor(Object? streets, String? city) {
-    if (streets is List) return streets.map((e) => '$e').toList();
+    List<String> sorted(List l) => l.map((e) => '$e').toList()..sort();
+    if (streets is List) return sorted(streets);
     if (streets is Map) {
       final v = city == null ? null : streets[city];
-      if (v is List) return v.map((e) => '$e').toList();
+      if (v is List) return sorted(v);
+      if (v is Map) return sorted(v.values.toList());
     }
     return const [];
   }

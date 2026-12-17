@@ -141,7 +141,7 @@ class _HourGridState extends State<HourGrid> with TickerProviderStateMixin {
         children: [
           for (var h = 0; h < 24; h++)
             AnimatedBuilder(
-              animation: Listenable.merge([_enter, if (h == current) _pulse]),
+              animation: _enter,
               builder: (context, _) {
                 final start = h / 24 * .55;
                 final t = Curves.easeOutBack.transform(
@@ -158,7 +158,7 @@ class _HourGridState extends State<HourGrid> with TickerProviderStateMixin {
                       hour: h,
                       a: widget.slots[h * 2],
                       b: widget.slots[h * 2 + 1],
-                      glow: h == current ? _pulse.value : null,
+                      pulse: h == current ? _pulse : null,
                     ),
                   ),
                 );
@@ -171,17 +171,17 @@ class _HourGridState extends State<HourGrid> with TickerProviderStateMixin {
 }
 
 class _HourCell extends StatelessWidget {
-  const _HourCell({required this.width, required this.hour, required this.a, required this.b, this.glow});
+  const _HourCell({required this.width, required this.hour, required this.a, required this.b, this.pulse});
   final double width;
   final int hour;
   final Slot a, b;
-  final double? glow;
+  final Animation<double>? pulse;
 
   @override
   Widget build(BuildContext context) {
     final label = '${hour.toString().padLeft(2, '0')}–${(hour + 1).toString().padLeft(2, '0')}';
     final narrow = width < 44;
-    final now = glow != null;
+    final now = pulse != null;
     return Semantics(
       label: '$label: ${_describe()}',
       child: SizedBox(
@@ -192,17 +192,23 @@ class _HourCell extends StatelessWidget {
                 style: Deco.display(12, weight: now ? 700 : 400, color: now ? Deco.gold : Deco.muted, spacing: .5)),
           ),
           const SizedBox(height: 4),
-          Container(
+          SizedBox(
             height: narrow ? 40 : 52,
-            decoration: now
-                ? BoxDecoration(boxShadow: [
-                    BoxShadow(color: Deco.gold.withValues(alpha: .25 + .45 * glow!), blurRadius: 6 + 14 * glow!),
-                  ])
-                : null,
-            child: CustomPaint(
-              painter: _CellPainter(a, b, now ? Color.lerp(Deco.gold, Colors.white, glow!)! : Deco.goldDim, now),
-              child: Center(child: _icon(narrow ? 15 : 20)),
-            ),
+            child: Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
+              if (now)
+                FadeTransition(
+                  opacity: pulse!,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(boxShadow: [
+                      BoxShadow(color: Colors.white.withValues(alpha: .55), blurRadius: 14, spreadRadius: 1),
+                    ]),
+                  ),
+                ),
+              CustomPaint(
+                painter: _CellPainter(a, b, now ? Colors.white : Deco.goldDim, now),
+                child: Center(child: _icon(narrow ? 15 : 20)),
+              ),
+            ]),
           ),
         ]),
       ),
@@ -243,7 +249,7 @@ class _CellPainter extends CustomPainter {
     final shape = steppedRect(r, 4);
     canvas.save();
     canvas.clipPath(shape);
-    canvas.drawRect(r, Paint()..color = Deco.ink);
+    canvas.drawRect(r, Paint()..color = const Color(0xFF1E1C17));
     paintSlot(canvas, Rect.fromLTWH(0, 0, size.width / 2, size.height), a, r);
     paintSlot(canvas, Rect.fromLTWH(size.width / 2, 0, size.width / 2, size.height), b, r);
     if (a != b) {
@@ -256,7 +262,7 @@ class _CellPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..color = border
-          ..strokeWidth = current ? 2.2 : 1);
+          ..strokeWidth = current ? 2.4 : 1);
   }
 
   @override
@@ -267,7 +273,7 @@ class _CellPainter extends CustomPainter {
 void paintSlot(Canvas canvas, Rect r, Slot s, [Rect? gradientArea]) {
   switch (s) {
     case Slot.off:
-      canvas.drawRect(r, Paint()..shader = Deco.goldGradient.createShader(gradientArea ?? r));
+      canvas.drawRect(r, Paint()..color = Deco.gold);
     case Slot.maybe:
       canvas.drawRect(r, Paint()..color = Deco.gold.withValues(alpha: .35));
       final hatch = Paint()
@@ -307,30 +313,55 @@ class _StripPainter extends CustomPainter {
   final DateTime? now;
   final bool highlight;
 
+  static final _icons = <double, TextPainter>{};
+
+  static TextPainter _icon(double size) => _icons.putIfAbsent(size, () {
+        final tp = TextPainter(
+          text: TextSpan(
+            text: String.fromCharCode(Icons.flash_off.codePoint),
+            style: TextStyle(fontFamily: Icons.flash_off.fontFamily, fontSize: size, color: Deco.black),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        return tp;
+      });
+
   @override
   void paint(Canvas canvas, Size size) {
-    final r = Offset.zero & size;
-    canvas.drawRect(r, Paint()..color = Deco.ink);
-    final w = size.width / slots.length;
-    for (var i = 0; i < slots.length; i++) {
-      paintSlot(canvas, Rect.fromLTWH(i * w, 0, w + .5, size.height), slots[i], r);
+    // 24 отдельные ячейки-часа с зазорами, каждая делится на две половины по 30 минут.
+    const gap = 3.0;
+    final hours = slots.length ~/ 2;
+    final cw = (size.width - gap * (hours - 1)) / hours;
+    final border = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = highlight ? Deco.gold : const Color(0xFF4A4232)
+      ..strokeWidth = highlight ? 1.4 : 1;
+    final iconSize = math.min(size.height * .72, cw * .5);
+    for (var hr = 0; hr < hours; hr++) {
+      final cell = Rect.fromLTWH(hr * (cw + gap), 0, cw, size.height);
+      final a = slots[hr * 2], b = slots[hr * 2 + 1];
+      canvas.drawRect(cell, Paint()..color = const Color(0xFF1E1C17));
+      paintSlot(canvas, Rect.fromLTWH(cell.left, 0, cw / 2, size.height), a);
+      paintSlot(canvas, Rect.fromLTWH(cell.left + cw / 2, 0, cw / 2, size.height), b);
+      if (a != b) {
+        canvas.drawLine(Offset(cell.center.dx, 0), Offset(cell.center.dx, size.height), Paint()..color = Deco.black);
+      }
+      canvas.drawRect(cell.deflate(.5), border);
+      if (cw >= 22 && (a == Slot.off || b == Slot.off)) {
+        final tp = _icon(iconSize);
+        final cx = a == Slot.off && b == Slot.off
+            ? cell.center.dx
+            : (a == Slot.off ? cell.left + cw / 4 : cell.left + cw * 3 / 4);
+        tp.paint(canvas, Offset(cx - tp.width / 2, (size.height - tp.height) / 2));
+      }
     }
-    final tick = Paint()..color = Deco.black.withValues(alpha: .7);
-    for (var h = 1; h < 24; h++) {
-      canvas.drawLine(Offset(h * 2 * w, 0), Offset(h * 2 * w, size.height), tick);
-    }
-    canvas.drawRect(
-        r.deflate(.5),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..color = highlight ? Deco.gold : Deco.goldDim
-          ..strokeWidth = highlight ? 1.6 : .8);
     final n = now;
     if (n != null) {
-      final x = (n.hour * 60 + n.minute) / 1440 * size.width;
-      canvas.drawLine(Offset(x, -3), Offset(x, size.height + 3), Paint()
+      final m = n.hour * 60 + n.minute;
+      final x = (m ~/ 60) * (cw + gap) + (m % 60) / 60 * cw;
+      canvas.drawLine(Offset(x, -4), Offset(x, size.height + 4), Paint()
         ..color = Colors.white
-        ..strokeWidth = 2);
+        ..strokeWidth = 2.5);
     }
   }
 

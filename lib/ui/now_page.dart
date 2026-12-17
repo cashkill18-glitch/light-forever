@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/schedule.dart';
 import '../services/app_state.dart';
+import 'blackout_scene.dart';
 import 'deco.dart';
 import 'hour_grid.dart';
 import 'theme.dart';
@@ -313,9 +314,8 @@ class _StatusMedallionState extends State<StatusMedallion> with SingleTickerProv
     final slot = s.slotAt(group, now);
     final changes = s.changes(group, now);
     final next = changes.isEmpty ? null : changes.first;
-    final dark = slot == Slot.off; // при отключении медальон «гаснет» в золото с чёрным
-    final fg = dark ? Deco.black : Deco.gold;
-    final bg = dark ? Deco.gold : Deco.ink;
+    final dark = slot == Slot.off; // при отключении — тёмная ночная сцена
+    const fg = Deco.gold;
 
     String sub;
     String? count;
@@ -335,62 +335,47 @@ class _StatusMedallionState extends State<StatusMedallion> with SingleTickerProv
       };
     }
 
+    final glowColor = slot == Slot.maybe ? Deco.goldDeep : Deco.gold;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 700),
       curve: Curves.easeInOut,
       decoration: ShapeDecoration(
-        color: bg,
+        color: dark ? const Color(0xFF050507) : Deco.ink,
         shape: const BeveledRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(22))),
-        shadows: [BoxShadow(color: Deco.gold.withValues(alpha: dark ? .45 : .18), blurRadius: 40, spreadRadius: -6)],
+        shadows: [BoxShadow(color: Deco.gold.withValues(alpha: dark ? .06 : .18), blurRadius: 40, spreadRadius: -6)],
       ),
       child: ClipPath(
         clipper: const ShapeBorderClipper(
             shape: BeveledRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(22)))),
         child: Stack(children: [
-          Positioned.fill(child: Sunburst(color: dark ? Deco.black : Deco.gold)),
-          DecoFrame(
-            color: fg,
-            step: 14,
-            padding: const EdgeInsets.fromLTRB(24, 30, 24, 30),
-            child: Column(children: [
-              Text('ОЧЕРЕДЬ ${Schedule.label(group)}', style: Deco.ornament(18, color: fg, spacing: 6)),
-              const SizedBox(height: 18),
-              AnimatedBuilder(
-                animation: _glow,
-                builder: (context, child) => Container(
-                  width: 112,
-                  height: 112,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: dark ? Deco.black : Deco.black.withValues(alpha: .6),
-                    border: Border.all(color: fg, width: 2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: (dark ? Deco.black : Deco.gold).withValues(alpha: .25 + .45 * _glow.value),
-                        blurRadius: 18 + 26 * _glow.value,
-                        spreadRadius: 2 + 6 * _glow.value,
-                      ),
-                    ],
-                  ),
-                  child: Transform.scale(scale: .94 + .08 * _glow.value, child: child),
-                ),
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 500),
-                  transitionBuilder: (c, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: c)),
-                  child: Icon(
-                    switch (slot) {
-                      Slot.on => Icons.lightbulb,
-                      Slot.off => Icons.flash_off,
-                      Slot.maybe => Icons.flash_auto,
-                      Slot.unknown => Icons.help_outline,
-                    },
-                    key: ValueKey(slot),
-                    size: 58,
-                    color: Deco.gold,
+          if (!dark) Positioned.fill(child: Sunburst(color: glowColor)),
+          if (dark)
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF070912), Color(0xFF0B0B0B)],
                   ),
                 ),
               ),
-              const SizedBox(height: 22),
+            ),
+          DecoFrame(
+            color: dark ? Deco.goldDim : Deco.gold,
+            step: 14,
+            padding: EdgeInsets.fromLTRB(dark ? 10 : 24, 30, dark ? 10 : 24, 30),
+            child: Column(children: [
+              Text('ОЧЕРЕДЬ ${Schedule.label(group)}', style: Deco.ornament(18, color: fg, spacing: 6)),
+              const SizedBox(height: 14),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 600),
+                transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
+                child: dark
+                    ? const BlackoutScene(key: ValueKey('dark'))
+                    : _Lamp(key: ValueKey(slot), slot: slot, glow: _glow),
+              ),
+              const SizedBox(height: 18),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 500),
                 child: Text(
@@ -421,6 +406,56 @@ class _StatusMedallionState extends State<StatusMedallion> with SingleTickerProv
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// Лампа со свечением: свечение — статичный слой, анимируются только прозрачность и масштаб.
+class _Lamp extends StatelessWidget {
+  const _Lamp({super.key, required this.slot, required this.glow});
+  final Slot slot;
+  final Animation<double> glow;
+
+  @override
+  Widget build(BuildContext context) {
+    final curved = CurvedAnimation(parent: glow, curve: Curves.easeInOut);
+    return SizedBox(
+      width: 150,
+      height: 150,
+      child: Stack(alignment: Alignment.center, children: [
+        FadeTransition(
+          opacity: Tween(begin: .35, end: 1.0).animate(curved),
+          child: Container(
+            width: 112,
+            height: 112,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [BoxShadow(color: Deco.gold.withValues(alpha: .7), blurRadius: 40, spreadRadius: 8)],
+            ),
+          ),
+        ),
+        ScaleTransition(
+          scale: Tween(begin: .95, end: 1.03).animate(curved),
+          child: Container(
+            width: 112,
+            height: 112,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Deco.black,
+              border: Border.all(color: Deco.gold, width: 2),
+            ),
+            child: Icon(
+              switch (slot) {
+                Slot.on => Icons.lightbulb,
+                Slot.maybe => Icons.flash_auto,
+                _ => Icons.help_outline,
+              },
+              size: 58,
+              color: Deco.gold,
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }

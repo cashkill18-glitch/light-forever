@@ -75,6 +75,7 @@ class _BackgroundPainter extends CustomPainter {
 }
 
 /// Вращающиеся лучи солнца за медальоном.
+/// Лучи рисуются один раз в отдельный слой, а вращает их компоновщик — без перерисовки каждый кадр.
 class Sunburst extends StatefulWidget {
   const Sunburst({super.key, required this.color, this.rays = 36});
   final Color color;
@@ -104,43 +105,53 @@ class _SunburstState extends State<Sunburst> with SingleTickerProviderStateMixin
   }
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) => CustomPaint(
-            painter: _SunburstPainter(widget.color, widget.rays, _c.value * 2 * math.pi),
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        final d = math.sqrt(c.maxWidth * c.maxWidth + c.maxHeight * c.maxHeight);
+        return ClipRect(
+          child: OverflowBox(
+            minWidth: d,
+            maxWidth: d,
+            minHeight: d,
+            maxHeight: d,
+            child: RotationTransition(
+              turns: _c,
+              child: RepaintBoundary(
+                child: CustomPaint(size: Size.square(d), painter: _SunburstPainter(widget.color, widget.rays)),
+              ),
+            ),
           ),
-        ),
-      );
+        );
+      });
 }
 
 class _SunburstPainter extends CustomPainter {
-  _SunburstPainter(this.color, this.rays, this.angle);
+  _SunburstPainter(this.color, this.rays);
   final Color color;
   final int rays;
-  final double angle;
 
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
-    final r = size.longestSide * .75;
+    final r = size.width / 2;
     final p = Paint()
-      ..shader = RadialGradient(colors: [color.withValues(alpha: .55), color.withValues(alpha: 0)])
+      ..isAntiAlias = true
+      ..shader = RadialGradient(colors: [color.withValues(alpha: .55), color.withValues(alpha: .05)])
           .createShader(Rect.fromCircle(center: c, radius: r));
     final w = math.pi / rays * .55;
+    final path = Path();
     for (var i = 0; i < rays; i++) {
-      final a = angle + i * 2 * math.pi / rays;
-      final path = Path()
+      final a = i * 2 * math.pi / rays;
+      path
         ..moveTo(c.dx, c.dy)
         ..lineTo(c.dx + math.cos(a - w) * r, c.dy + math.sin(a - w) * r)
         ..lineTo(c.dx + math.cos(a + w) * r, c.dy + math.sin(a + w) * r)
         ..close();
-      canvas.drawPath(path, p);
     }
+    canvas.drawPath(path, p);
   }
 
   @override
-  bool shouldRepaint(_SunburstPainter old) => old.angle != angle || old.color != color;
+  bool shouldRepaint(_SunburstPainter old) => old.color != color || old.rays != rays;
 }
 
 /// Рамка со ступенчатыми углами и двойной линией.
@@ -323,7 +334,8 @@ class _GoldShimmerState extends State<GoldShimmer> with SingleTickerProviderStat
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  Widget build(BuildContext context) => RepaintBoundary(
+      child: AnimatedBuilder(
         animation: _c,
         builder: (context, child) {
           final x = -1.5 + _c.value * 4;
@@ -339,7 +351,7 @@ class _GoldShimmerState extends State<GoldShimmer> with SingleTickerProviderStat
           );
         },
         child: widget.child,
-      );
+      ));
 }
 
 /// Узкая колонка по центру, чтобы на широком экране не растягивать контент.
