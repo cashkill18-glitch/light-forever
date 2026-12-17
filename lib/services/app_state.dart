@@ -21,6 +21,7 @@ class Settings {
     this.notifyBefore = 15,
     this.notifyOnUpdate = true,
     this.refreshMinutes = 15,
+    this.outageVoice = true,
   });
 
   String region;
@@ -31,6 +32,7 @@ class Settings {
   int notifyBefore;
   bool notifyOnUpdate;
   int refreshMinutes;
+  bool outageVoice;
 
   Map<String, Object?> toJson() => {
         'region': region,
@@ -41,6 +43,7 @@ class Settings {
         'notifyBefore': notifyBefore,
         'notifyOnUpdate': notifyOnUpdate,
         'refreshMinutes': refreshMinutes,
+        'outageVoice': outageVoice,
       };
 
   factory Settings.fromJson(Map j) => Settings(
@@ -52,6 +55,7 @@ class Settings {
         notifyBefore: j['notifyBefore'] as int? ?? 15,
         notifyOnUpdate: j['notifyOnUpdate'] as bool? ?? true,
         refreshMinutes: j['refreshMinutes'] as int? ?? 15,
+        outageVoice: j['outageVoice'] as bool? ?? true,
       );
 }
 

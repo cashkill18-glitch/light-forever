@@ -249,7 +249,7 @@ class _CellPainter extends CustomPainter {
     final shape = steppedRect(r, 4);
     canvas.save();
     canvas.clipPath(shape);
-    canvas.drawRect(r, Paint()..color = const Color(0xFF1E1C17));
+    canvas.drawRect(r, Paint()..color = const Color(0xFF1A1030));
     paintSlot(canvas, Rect.fromLTWH(0, 0, size.width / 2, size.height), a, r);
     paintSlot(canvas, Rect.fromLTWH(size.width / 2, 0, size.width / 2, size.height), b, r);
     if (a != b) {
@@ -288,7 +288,7 @@ void paintSlot(Canvas canvas, Rect r, Slot s, [Rect? gradientArea]) {
     case Slot.on:
       break;
     case Slot.unknown:
-      canvas.drawRect(r, Paint()..color = const Color(0xFF26231C));
+      canvas.drawRect(r, Paint()..color = const Color(0xFF2A1F3D));
   }
 }
 
@@ -334,13 +334,13 @@ class _StripPainter extends CustomPainter {
     final cw = (size.width - gap * (hours - 1)) / hours;
     final border = Paint()
       ..style = PaintingStyle.stroke
-      ..color = highlight ? Deco.gold : const Color(0xFF4A4232)
+      ..color = highlight ? Deco.gold : const Color(0xFF45346A)
       ..strokeWidth = highlight ? 1.4 : 1;
     final iconSize = math.min(size.height * .72, cw * .5);
     for (var hr = 0; hr < hours; hr++) {
       final cell = Rect.fromLTWH(hr * (cw + gap), 0, cw, size.height);
       final a = slots[hr * 2], b = slots[hr * 2 + 1];
-      canvas.drawRect(cell, Paint()..color = const Color(0xFF1E1C17));
+      canvas.drawRect(cell, Paint()..color = const Color(0xFF1A1030));
       paintSlot(canvas, Rect.fromLTWH(cell.left, 0, cw / 2, size.height), a);
       paintSlot(canvas, Rect.fromLTWH(cell.left + cw / 2, 0, cw / 2, size.height), b);
       if (a != b) {

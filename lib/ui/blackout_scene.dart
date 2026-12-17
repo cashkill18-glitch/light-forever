@@ -1,14 +1,134 @@
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'deco.dart';
 import 'theme.dart';
 
-/// Тёмная сцена «света нет»: человечек бежит с фонариком и пауэрбанком.
-/// Всё рисуется векторно одним CustomPainter в собственном слое — дёшево для 60 кадров/с.
+/// Голос из видео «зараз баба включе резервне живлення».
+class BabaVoice {
+  static AudioPlayer? _player;
+
+  static Future<void> play() async {
+    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
+    try {
+      _player ??= AudioPlayer();
+      await _player!.stop();
+      await _player!.play(AssetSource('blackout/voice.mp3'));
+    } catch (_) {
+      // Нет звука на платформе или в тестах — молча пропускаем.
+    }
+  }
+
+  static Future<void> stop() async {
+    try {
+      await _player?.stop();
+    } catch (_) {}
+  }
+}
+
+/// Само видео (без звука, звук идёт отдельно) в круглой рамке с вращающимся радужным кольцом.
+class BabaClip extends StatelessWidget {
+  const BabaClip({super.key, required this.epoch, required this.onTap, this.size = 200});
+
+  /// Меняется при каждом новом запуске — видео начинается сначала.
+  final int epoch;
+  final VoidCallback onTap;
+  final double size;
+
+  static const image = AssetImage('assets/blackout/clip.webp');
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Видео: баба включает резервное питание. Нажмите, чтобы повторить со звуком.',
+      child: GestureDetector(
+        onTap: onTap,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: SizedBox.square(
+            dimension: size,
+            child: Stack(alignment: Alignment.center, children: [
+              const _SpinningRing(),
+              ClipOval(
+                child: SizedBox.square(
+                  dimension: size - 16,
+                  child: Image(
+                    key: ValueKey(epoch),
+                    image: image,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                    filterQuality: FilterQuality.medium,
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 6,
+                bottom: 6,
+                child: Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: const BoxDecoration(color: Deco.black, shape: BoxShape.circle),
+                  child: const Icon(Icons.volume_up, size: 18, color: Deco.cyan),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SpinningRing extends StatefulWidget {
+  const _SpinningRing();
+
+  @override
+  State<_SpinningRing> createState() => _SpinningRingState();
+}
+
+class _SpinningRingState extends State<_SpinningRing> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(seconds: 4));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (reduceMotion(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Positioned.fill(
+        child: RotationTransition(
+          turns: _c,
+          child: const RepaintBoundary(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: SweepGradient(colors: Deco.rainbow),
+                boxShadow: [BoxShadow(color: Color(0x88FF35D8), blurRadius: 24, spreadRadius: 2)],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Анимация: бабушка в платке неспешно идёт с фонариком сквозь психоделическую ночь.
+/// Векторная, в собственном слое — дёшево для 60 кадров/с.
 class BlackoutScene extends StatefulWidget {
-  const BlackoutScene({super.key, this.height = 170});
+  const BlackoutScene({super.key, this.height = 150});
   final double height;
 
   @override
@@ -16,8 +136,7 @@ class BlackoutScene extends StatefulWidget {
 }
 
 class _BlackoutSceneState extends State<BlackoutScene> with SingleTickerProviderStateMixin {
-  // Один «тик» = 4 шага; остальные ритмы (мигание, звёзды) выводятся из него.
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800));
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 4800));
 
   @override
   void didChangeDependencies() {
@@ -41,168 +160,153 @@ class _BlackoutSceneState extends State<BlackoutScene> with SingleTickerProvider
         child: SizedBox(
           height: widget.height,
           width: double.infinity,
-          child: CustomPaint(painter: _ScenePainter(_c)),
+          child: CustomPaint(painter: _GrannyPainter(_c)),
         ),
       );
 }
 
-class _ScenePainter extends CustomPainter {
-  _ScenePainter(this.anim) : super(repaint: anim);
+class _GrannyPainter extends CustomPainter {
+  _GrannyPainter(this.anim) : super(repaint: anim);
   final Animation<double> anim;
 
-  static final _stars = List.generate(26, (i) {
-    final r = math.Random(i * 7919);
-    return (r.nextDouble(), r.nextDouble() * .55, r.nextDouble(), 0.8 + r.nextDouble() * 1.6);
+  static final _dots = List.generate(22, (i) {
+    final r = math.Random(i * 131 + 7);
+    return (r.nextDouble(), r.nextDouble() * .7, r.nextDouble(), 1.5 + r.nextDouble() * 3, i % Deco.rainbow.length);
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     final t = anim.value;
     final w = size.width, h = size.height;
-    final ground = h - 18;
+    final ground = h - 14;
+    final s = h / 118;
 
-    // Звёзды мерцают.
-    final star = Paint();
-    for (final (x, y, ph, r) in _stars) {
-      final a = .25 + .75 * (.5 + .5 * math.sin((t * 2 + ph) * 2 * math.pi));
-      star.color = Deco.cream.withValues(alpha: a * .8);
-      canvas.drawCircle(Offset(x * w, 6 + y * (ground - 40)), r * .8, star);
+    // Плывущие неоновые «боке».
+    for (final (x, y, ph, r, ci) in _dots) {
+      final a = .3 + .7 * (.5 + .5 * math.sin((t * 3 + ph) * 2 * math.pi));
+      final dx = ((x - t * .15) % 1.0) * w;
+      canvas.drawCircle(Offset(dx, 6 + y * (ground - 30)), r * s,
+          Paint()..color = Deco.rainbow[ci].withValues(alpha: a * .55));
     }
 
-    // Земля и бегущие штрихи (движутся влево — фигура «бежит» вправо).
-    final line = Paint()
+    // Земля и медленно уходящие штрихи.
+    canvas.drawLine(Offset(0, ground), Offset(w, ground), Paint()
       ..color = Deco.goldDim
-      ..strokeWidth = 1.4;
-    canvas.drawLine(Offset(0, ground), Offset(w, ground), line);
+      ..strokeWidth = 1.4);
+    const gap = 40.0;
+    final shift = (t * 6 * gap) % gap;
     final dash = Paint()
-      ..color = Deco.goldDim.withValues(alpha: .7)
+      ..color = Deco.goldDeep.withValues(alpha: .8)
       ..strokeWidth = 2;
-    const gap = 46.0;
-    final shift = (t * 4 * gap * 2) % gap;
     for (var x = -shift; x < w; x += gap) {
-      canvas.drawLine(Offset(x, ground + 7), Offset(x + 16, ground + 7), dash);
+      canvas.drawLine(Offset(x, ground + 6), Offset(x + 14, ground + 6), dash);
     }
 
-    // Фаза шага: 4 полных цикла за тик.
-    final a = t * 4 * 2 * math.pi;
-    final s = h / 170; // масштаб фигуры
-    final cx = w * .42;
-    final bob = -math.cos(2 * a).abs() * 4 * s;
-    final hip = Offset(cx, ground - 46 * s + bob);
-    const lean = .22;
-    final neck = hip + Offset(math.sin(lean), -math.cos(lean)) * 36 * s;
-    final head = neck + Offset(math.sin(lean), -math.cos(lean)) * 11 * s;
+    // Шаг: 6 шагов за цикл, бабушка идёт вразвалочку.
+    final a = t * 6 * 2 * math.pi;
+    final cx = w * .36;
+    final bob = -math.sin(a).abs() * 2.5 * s;
+    final sway = math.sin(a) * .05;
+    final hip = Offset(cx, ground - 30 * s + bob);
 
-    Offset limb(Offset from, double ang, double len) => from + Offset(math.sin(ang), math.cos(ang)) * len;
+    // Ноги в валенках.
+    final leg = Paint()
+      ..color = const Color(0xFF3A2A55)
+      ..strokeWidth = 6 * s
+      ..strokeCap = StrokeCap.round;
+    for (final ph in [a, a + math.pi]) {
+      final ang = .32 * math.sin(ph);
+      final foot = hip + Offset(math.sin(ang), math.cos(ang)) * 28 * s;
+      canvas.drawLine(hip, foot, leg);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromCenter(center: foot + Offset(3 * s, 0), width: 13 * s, height: 6 * s),
+            Radius.circular(3 * s)),
+        Paint()..color = const Color(0xFF241634),
+      );
+    }
 
-    // Луч фонарика — рисуется до фигуры, чтобы рука была поверх.
-    final arm1Upper = .95 + .12 * math.sin(a);
-    final elbow1 = limb(neck + Offset(0, 4 * s), arm1Upper, 16 * s);
-    final hand1 = limb(elbow1, 1.62 + .05 * math.sin(a), 15 * s);
-    final tip = hand1 + Offset(10 * s, 0);
-    final flicker = .85 + .15 * math.sin(t * 2 * math.pi * 9);
-    final beamLen = w - tip.dx;
+    canvas.save();
+    canvas.translate(hip.dx, hip.dy);
+    canvas.rotate(sway);
+
+    // Пальто-трапеция.
+    final coat = Path()
+      ..moveTo(-9 * s, -48 * s)
+      ..lineTo(9 * s, -48 * s)
+      ..lineTo(19 * s, 6 * s)
+      ..quadraticBezierTo(0, 10 * s, -19 * s, 6 * s)
+      ..close();
+    canvas.drawPath(coat, Paint()..color = const Color(0xFF5B4A78));
+    // Пуговицы.
+    for (var i = 0; i < 3; i++) {
+      canvas.drawCircle(Offset(1 * s, (-38 + i * 12) * s), 1.8 * s, Paint()..color = Deco.cyan);
+    }
+
+    // Голова в платке.
+    final head = Offset(2 * s, -58 * s);
+    canvas.drawCircle(head, 9 * s, Paint()..color = const Color(0xFFF2D6C4));
+    final scarf = Path()
+      ..addArc(Rect.fromCircle(center: head, radius: 11.5 * s), math.pi * .85, math.pi * 1.3)
+      ..lineTo(head.dx - 6 * s, head.dy + 12 * s)
+      ..lineTo(head.dx - 12 * s, head.dy + 6 * s)
+      ..close();
+    canvas.drawPath(scarf, Paint()..color = const Color(0xFFD6247A));
+    // Узелок под подбородком.
+    canvas.drawCircle(head + Offset(-2 * s, 11 * s), 3 * s, Paint()..color = const Color(0xFFD6247A));
+    // Глаз и улыбка.
+    canvas.drawCircle(head + Offset(4 * s, -1 * s), 1.3 * s, Paint()..color = Deco.black);
+    canvas.drawArc(Rect.fromCircle(center: head + Offset(3 * s, 3 * s), radius: 3 * s), .3, 1.6, false,
+        Paint()
+          ..color = Deco.black
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1 * s);
+
+    // Рука с фонариком, слегка покачивается.
+    final shoulder = Offset(4 * s, -42 * s);
+    final hand = shoulder + Offset(18 * s, 6 * s + math.sin(a) * 1.5 * s);
+    canvas.drawLine(shoulder, hand, Paint()
+      ..color = const Color(0xFF5B4A78)
+      ..strokeWidth = 6 * s
+      ..strokeCap = StrokeCap.round);
+    canvas.drawRect(Rect.fromCenter(center: hand + Offset(5 * s, 0), width: 12 * s, height: 5 * s),
+        Paint()..color = Deco.lime);
+    canvas.restore();
+
+    // Луч и психоделические круги света (в координатах сцены).
+    final tipW = hip + Offset(33 * s, -36 * s);
+    final flicker = .8 + .2 * math.sin(t * 2 * math.pi * 11);
+    final len = w - tipW.dx;
     final beam = Path()
-      ..moveTo(tip.dx, tip.dy - 3 * s)
-      ..lineTo(tip.dx + beamLen, tip.dy - 38 * s)
-      ..lineTo(tip.dx + beamLen, ground + 6)
-      ..lineTo(tip.dx, tip.dy + 3 * s)
+      ..moveTo(tipW.dx, tipW.dy - 2 * s)
+      ..lineTo(w, tipW.dy - 34 * s)
+      ..lineTo(w, ground + 4)
+      ..lineTo(tipW.dx, tipW.dy + 2 * s)
       ..close();
     canvas.drawPath(
       beam,
       Paint()
         ..shader = LinearGradient(colors: [
-          Deco.gold.withValues(alpha: .55 * flicker),
+          Colors.white.withValues(alpha: .7 * flicker),
+          Deco.cyan.withValues(alpha: .35 * flicker),
           Deco.gold.withValues(alpha: 0),
-        ]).createShader(Rect.fromLTWH(tip.dx, 0, beamLen, h)),
+        ], stops: const [0, .35, 1]).createShader(Rect.fromLTWH(tipW.dx, 0, len, h)),
     );
-    // Пятно света на земле.
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset(tip.dx + beamLen * .55, ground), width: beamLen * .5, height: 10 * s),
-      Paint()..color = Deco.gold.withValues(alpha: .18 * flicker),
-    );
-
-    final body = Paint()
-      ..color = Deco.cream
-      ..strokeWidth = 5 * s
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    final far = Paint()
-      ..color = Deco.muted
-      ..strokeWidth = 5 * s
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-
-    // Ноги: дальняя — приглушённая.
-    void leg(double phase, Paint p) {
-      final thigh = .7 * math.sin(phase);
-      final knee = limb(hip, thigh, 23 * s);
-      final bend = .15 + 1.1 * math.max(0, -math.cos(phase - .6));
-      final foot = limb(knee, thigh - bend, 23 * s);
-      canvas.drawPath(Path()
-        ..moveTo(hip.dx, hip.dy)
-        ..lineTo(knee.dx, knee.dy)
-        ..lineTo(foot.dx, foot.dy), p..style = PaintingStyle.stroke);
-      canvas.drawLine(foot, foot + Offset(6 * s, 0), p);
+    // Концентрические кольца, бегущие по лучу.
+    canvas.save();
+    canvas.clipPath(beam);
+    for (var i = 0; i < 6; i++) {
+      final p = ((t * 3 + i / 6) % 1.0);
+      canvas.drawCircle(tipW, p * len, Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = Deco.rainbow[i % Deco.rainbow.length].withValues(alpha: (1 - p) * .6));
     }
-
-    leg(a + math.pi, far);
-
-    // Дальняя рука с пауэрбанком.
-    final arm2Upper = -.45 - .5 * math.sin(a); // рука с пауэрбанком качается сзади
-    final elbow2 = limb(neck + Offset(0, 4 * s), arm2Upper, 16 * s);
-    final hand2 = limb(elbow2, arm2Upper + .9, 14 * s);
-    canvas.drawPath(Path()
-      ..moveTo(neck.dx, neck.dy + 4 * s)
-      ..lineTo(elbow2.dx, elbow2.dy)
-      ..lineTo(hand2.dx, hand2.dy), far);
-
-    // Пауэрбанк: корпус и заряжающиеся деления.
-    final bank = Rect.fromCenter(center: hand2 + Offset(0, 6 * s), width: 13 * s, height: 22 * s);
-    canvas.drawRRect(RRect.fromRectAndRadius(bank, Radius.circular(2.5 * s)), Paint()..color = Deco.ink);
-    canvas.drawRRect(
-        RRect.fromRectAndRadius(bank, Radius.circular(2.5 * s)),
-        Paint()
-          ..color = Deco.gold
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6 * s);
-    final lit = (t * 8).floor() % 5; // 0..4 делений
-    for (var i = 0; i < 4; i++) {
-      final r = Rect.fromLTWH(bank.left + 3 * s, bank.bottom - (5 + i * 4.3) * s, bank.width - 6 * s, 3 * s);
-      canvas.drawRect(r, Paint()..color = i < lit ? const Color(0xFF6CFF8A) : const Color(0xFF2A2A2A));
-    }
-    // Провод к фонарику.
-    final cable = Path()
-      ..moveTo(bank.topCenter.dx, bank.top)
-      ..quadraticBezierTo(hip.dx, hip.dy + 10 * s, hand1.dx - 2 * s, hand1.dy + 3 * s);
-    canvas.drawPath(
-        cable,
-        Paint()
-          ..color = Deco.goldDim
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.3 * s);
-
-    // Туловище и голова.
-    canvas.drawLine(hip, neck, body);
-    leg(a, body);
-    canvas.drawCircle(head, 9.5 * s, Paint()..color = Deco.cream);
-    // Козырёк кепки.
-    canvas.drawLine(head + Offset(-7 * s, -6 * s), head + Offset(11 * s, -5 * s),
-        Paint()
-          ..color = Deco.gold
-          ..strokeWidth = 3 * s
-          ..strokeCap = StrokeCap.round);
-
-    // Ближняя рука с фонариком.
-    canvas.drawPath(Path()
-      ..moveTo(neck.dx, neck.dy + 4 * s)
-      ..lineTo(elbow1.dx, elbow1.dy)
-      ..lineTo(hand1.dx, hand1.dy), body);
-    final torch = Rect.fromCenter(center: hand1 + Offset(5 * s, 0), width: 14 * s, height: 6 * s);
-    canvas.drawRect(torch, Paint()..color = Deco.gold);
-    canvas.drawCircle(tip, 3 * s, Paint()..color = Colors.white.withValues(alpha: flicker));
+    canvas.restore();
+    // Блик фонарика.
+    canvas.drawCircle(tipW, 6 * s, Paint()..color = Colors.white.withValues(alpha: .5 * flicker));
+    canvas.drawCircle(tipW, 3 * s, Paint()..color = Colors.white);
   }
 
   @override
-  bool shouldRepaint(_ScenePainter old) => false;
+  bool shouldRepaint(_GrannyPainter old) => false;
 }

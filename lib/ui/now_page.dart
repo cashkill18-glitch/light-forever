@@ -41,7 +41,7 @@ class _NowPageState extends State<NowPage> {
             child: Column(children: [
               const Icon(Icons.lightbulb_outline, size: 64, color: Deco.gold),
               const SizedBox(height: 18),
-              Text('ВЫБЕРИТЕ ОЧЕРЕДЬ', style: Deco.display(26, spacing: 4), textAlign: TextAlign.center),
+              Text('ВЫБЕРИТЕ ОЧЕРЕДЬ', style: Deco.psy(30), textAlign: TextAlign.center),
               const SizedBox(height: 10),
               const Text('Укажите адрес или номер очереди, чтобы видеть, когда будет свет.',
                   textAlign: TextAlign.center, style: TextStyle(color: Deco.muted)),
@@ -76,7 +76,7 @@ class _NowPageState extends State<NowPage> {
     final day = s.dayFor(dates[_day]);
     return [
       const SizedBox(height: 12),
-      Reveal(child: StatusMedallion(schedule: s, group: group, now: now)),
+      Reveal(child: StatusMedallion(schedule: s, group: group, now: now, voice: state.settings.outageVoice)),
       if (s.attention != null) Reveal(delay: .2, child: Notice(text: s.attention!, icon: Icons.campaign_outlined)),
       if (state.house case final h? when h.hasOutage)
         Notice(
@@ -204,8 +204,8 @@ class PageHeader extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (!wide) GoldShimmer(child: Text('LIGHT FOREVER', style: Deco.logo(26))),
-            if (title != null && wide) Text(title!.toUpperCase(), style: Deco.display(26, spacing: 4)),
+            if (!wide) GoldShimmer(child: Text('LIGHT FOREVER', style: Deco.logo(24))),
+            if (title != null && wide) Text(title!.toUpperCase(), style: Deco.psy(30, spacing: 2)),
             const SizedBox(height: 2),
             Text((title != null && !wide ? title! : state.region.name).toUpperCase(),
                 style: Deco.ornament(14, color: Deco.muted)),
@@ -279,10 +279,19 @@ class _RefreshButtonState extends State<RefreshButton> with SingleTickerProvider
 
 /// Главный медальон: состояние прямо сейчас и обратный отсчёт.
 class StatusMedallion extends StatefulWidget {
-  const StatusMedallion({super.key, required this.schedule, required this.group, required this.now});
+  const StatusMedallion({
+    super.key,
+    required this.schedule,
+    required this.group,
+    required this.now,
+    this.voice = true,
+  });
   final Schedule schedule;
   final String group;
   final DateTime now;
+
+  /// Включать голос «зараз баба включе резервне живлення», когда свет пропадает.
+  final bool voice;
 
   @override
   State<StatusMedallion> createState() => _StatusMedallionState();
@@ -300,6 +309,42 @@ class _StatusMedallionState extends State<StatusMedallion> with SingleTickerProv
     } else if (!_glow.isAnimating) {
       _glow.repeat(reverse: true);
     }
+  }
+
+  int _clipEpoch = 0;
+  DateTime? _announcedUntil;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAnnounce());
+  }
+
+  @override
+  void didUpdateWidget(StatusMedallion old) {
+    super.didUpdateWidget(old);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAnnounce());
+  }
+
+  /// Один раз на каждое отключение: видео с начала и голос.
+  void _maybeAnnounce() {
+    if (!mounted) return;
+    final s = widget.schedule;
+    if (s.slotAt(widget.group, widget.now) != Slot.off) {
+      _announcedUntil = null;
+      return;
+    }
+    final ch = s.changes(widget.group, widget.now);
+    final until = ch.isEmpty ? DateTime(9999) : ch.first.at;
+    if (_announcedUntil == until) return;
+    _announcedUntil = until;
+    _replay(voice: widget.voice);
+  }
+
+  void _replay({bool voice = true}) {
+    BabaClip.image.evict();
+    setState(() => _clipEpoch++);
+    if (voice) BabaVoice.play();
   }
 
   @override
@@ -372,17 +417,23 @@ class _StatusMedallionState extends State<StatusMedallion> with SingleTickerProv
                 duration: const Duration(milliseconds: 600),
                 transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
                 child: dark
-                    ? const BlackoutScene(key: ValueKey('dark'))
+                    ? Column(key: const ValueKey('dark'), children: [
+                        BabaClip(epoch: _clipEpoch, onTap: _replay),
+                        const SizedBox(height: 6),
+                        const BlackoutScene(),
+                      ])
                     : _Lamp(key: ValueKey(slot), slot: slot, glow: _glow),
               ),
               const SizedBox(height: 18),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 500),
-                child: Text(
-                  SlotStyle.text(slot).toUpperCase(),
+                child: GoldShimmer(
                   key: ValueKey(slot),
-                  textAlign: TextAlign.center,
-                  style: Deco.display(40, weight: 700, color: fg, spacing: 5),
+                  child: Text(
+                    SlotStyle.text(slot).toUpperCase(),
+                    textAlign: TextAlign.center,
+                    style: Deco.psy(46, color: fg, spacing: 2),
+                  ),
                 ),
               ),
               const SizedBox(height: 14),

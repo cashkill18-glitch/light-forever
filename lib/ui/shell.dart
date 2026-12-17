@@ -219,9 +219,9 @@ class _Rail extends StatelessWidget {
         const SizedBox(height: 26),
         GoldShimmer(
           child: Column(children: [
-            Text('LIGHT', style: Deco.logo(26)),
+            Text('LIGHT', style: Deco.logo(24)),
             const SizedBox(height: 4),
-            Text('FOREVER', style: Deco.logo(17)),
+            Text('FOREVER', style: Deco.logo(15)),
           ]),
         ),
         const SizedBox(height: 14),

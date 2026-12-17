@@ -40,6 +40,7 @@ dependencies:
   flutter_local_notifications: ^23.2.0
   timezone: ^0.11.2
   intl: ^0.20.3
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -63,16 +64,19 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  assets:
+    - assets/blackout/
+
   fonts:
-    - family: Limelight
+    - family: Monoton
       fonts:
-        - asset: assets/fonts/Limelight-Regular.ttf
+        - asset: assets/fonts/Monoton-Regular.ttf
+    - family: RubikWetPaint
+      fonts:
+        - asset: assets/fonts/RubikWetPaint-Regular.ttf
     - family: Oswald
       fonts:
         - asset: assets/fonts/Oswald-Variable.ttf
-    - family: PoiretOne
-      fonts:
-        - asset: assets/fonts/PoiretOne-Regular.ttf
     - family: TenorSans
       fonts:
         - asset: assets/fonts/TenorSans-Regular.ttf

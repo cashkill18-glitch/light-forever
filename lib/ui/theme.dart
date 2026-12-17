@@ -2,23 +2,27 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/schedule.dart';
 
-/// Палитра ар-деко: жёлтое золото на чёрном.
+/// Психоделическая палитра: неон на фиолетово-чёрном.
+/// Имена полей исторические (gold = главный акцент), значения — неоновые.
 class Deco {
-  static const gold = Color(0xFFFFD21F);
-  static const goldDeep = Color(0xFFE0A800);
-  static const goldDim = Color(0xFF8C6B12);
-  static const goldFaint = Color(0x33FFD21F);
-  static const black = Color(0xFF0A0A0A);
-  static const ink = Color(0xFF141311);
-  static const panel = Color(0xFF1B1915);
-  static const cream = Color(0xFFF6EBC8);
-  static const muted = Color(0xFFB9A979);
+  static const gold = Color(0xFFFF35D8); // неоновая фуксия — главный акцент, «света нет»
+  static const goldDeep = Color(0xFF9B3DFF); // фиолетовый
+  static const goldDim = Color(0xFF6B45A8); // приглушённый фиолетовый для рамок
+  static const goldFaint = Color(0x33FF35D8);
+  static const cyan = Color(0xFF38F4FF);
+  static const lime = Color(0xFFD6FF3A);
+  static const black = Color(0xFF07030F);
+  static const ink = Color(0xFF130A24);
+  static const panel = Color(0xFF1D0F35);
+  static const cream = Color(0xFFF7ECFF);
+  static const muted = Color(0xFFB9A0DE);
+
+  static const rainbow = [gold, goldDeep, cyan, lime, Color(0xFFFF8A3D), gold];
 
   static const goldGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFFFE98A), gold, goldDeep, Color(0xFFFFE066)],
-    stops: [0, .35, .7, 1],
+    colors: [gold, goldDeep, cyan, lime],
   );
 
   /// Заголовки и цифры: узкий гротеск Oswald (вариативный — вес задаётся осью wght).
@@ -31,17 +35,16 @@ class Deco {
         height: 1.05,
       );
 
-  /// Декоративные подписи: тонкий Poiret One.
-  static TextStyle ornament(double size, {Color color = gold, double spacing = 3}) => TextStyle(
-        fontFamily: 'PoiretOne',
-        fontSize: size,
-        letterSpacing: spacing,
-        color: color,
-        fontWeight: FontWeight.w700,
-      );
+  /// Мелкие разреженные подписи.
+  static TextStyle ornament(double size, {Color color = gold, double spacing = 3}) =>
+      display(size, weight: 300, color: color, spacing: spacing);
+
+  /// «Плывущие» психоделические буквы для крупных надписей.
+  static TextStyle psy(double size, {Color color = gold, double spacing = 1}) =>
+      TextStyle(fontFamily: 'RubikWetPaint', fontSize: size, color: color, letterSpacing: spacing, height: 1.1);
 
   static TextStyle logo(double size, {Color color = gold}) =>
-      TextStyle(fontFamily: 'Limelight', fontSize: size, color: color, letterSpacing: 3, height: 1);
+      TextStyle(fontFamily: 'Monoton', fontSize: size, color: color, letterSpacing: 2, height: 1.1);
 
   static ThemeData theme() {
     const scheme = ColorScheme(

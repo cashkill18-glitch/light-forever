@@ -202,6 +202,14 @@ class _SettingsPageState extends State<SettingsPage> {
               value: s.notifyOnUpdate,
               onChanged: (v) => state.update((x) => x.notifyOnUpdate = v),
             ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Голос бабы, когда пропадает свет'),
+              subtitle: const Text('«Зараз баба включе резервне живлення» — пока приложение открыто',
+                  style: TextStyle(color: Deco.muted, fontSize: 12)),
+              value: s.outageVoice,
+              onChanged: (v) => state.update((x) => x.outageVoice = v),
+            ),
             section('Проверять сайт ДТЭК'),
             SegmentedButton<int>(
               segments: const [
@@ -395,7 +403,7 @@ class _PickerDialogState extends State<_PickerDialog> {
         alignment: Alignment.centerLeft,
         decoration: BoxDecoration(
           color: sel ? Deco.gold : null,
-          border: const Border(bottom: BorderSide(color: Color(0xFF2C281E))),
+          border: const Border(bottom: BorderSide(color: Color(0xFF2A1F3D))),
         ),
         child: Text(o,
             maxLines: 1,

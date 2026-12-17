@@ -8,66 +8,135 @@ import 'theme.dart';
 bool reduceMotion(BuildContext context) =>
     MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
-/// Фон: веера в углах, лучи и тонкая решётка ромбов — статичный, рисуется один раз.
-class DecoBackground extends StatelessWidget {
+/// Психоделический фон: медленно вращающаяся радужная спираль и «дышащие» кольца.
+/// Каждый слой рисуется один раз; анимируются только поворот и масштаб (работа компоновщика, 60 кадров/с).
+class DecoBackground extends StatefulWidget {
   const DecoBackground({super.key, required this.child});
   final Widget child;
 
   @override
+  State<DecoBackground> createState() => _DecoBackgroundState();
+}
+
+class _DecoBackgroundState extends State<DecoBackground> with TickerProviderStateMixin {
+  late final _spin = AnimationController(vsync: this, duration: const Duration(seconds: 70));
+  late final _breath = AnimationController(vsync: this, duration: const Duration(seconds: 7));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (reduceMotion(context)) {
+      _spin.stop();
+      _breath.stop();
+    } else {
+      if (!_spin.isAnimating) _spin.repeat();
+      if (!_breath.isAnimating) _breath.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _spin.dispose();
+    _breath.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => Stack(children: [
-        const Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _BackgroundPainter()))),
-        child,
+        Positioned.fill(
+          child: LayoutBuilder(builder: (context, c) {
+            final d = math.sqrt(c.maxWidth * c.maxWidth + c.maxHeight * c.maxHeight) * 1.1;
+            Widget layer(Widget child) => OverflowBox(minWidth: d, maxWidth: d, minHeight: d, maxHeight: d, child: child);
+            return ClipRect(
+              child: Stack(fit: StackFit.expand, children: [
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment(0, -.5),
+                      radius: 1.3,
+                      colors: [Color(0xFF1E0B3A), Deco.black],
+                    ),
+                  ),
+                ),
+                layer(RotationTransition(
+                  turns: _spin,
+                  child: RepaintBoundary(child: CustomPaint(size: Size.square(d), painter: const _SpiralPainter())),
+                )),
+                layer(ScaleTransition(
+                  scale: Tween(begin: .92, end: 1.12).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut)),
+                  child: RepaintBoundary(child: CustomPaint(size: Size.square(d), painter: const _RingsPainter())),
+                )),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(radius: 1.0, colors: [Color(0x00000000), Color(0x99000000)]),
+                  ),
+                ),
+              ]),
+            );
+          }),
+        ),
+        widget.child,
       ]);
 }
 
-class _BackgroundPainter extends CustomPainter {
-  const _BackgroundPainter();
+class _SpiralPainter extends CustomPainter {
+  const _SpiralPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = const RadialGradient(
-          center: Alignment(0, -0.6),
-          radius: 1.2,
-          colors: [Color(0xFF1C1810), Deco.black],
-        ).createShader(Offset.zero & size),
-    );
-
-    // Решётка ромбов.
-    final lattice = Paint()
-      ..color = const Color(0x0FFFD21F)
-      ..strokeWidth = 1;
-    const step = 46.0;
-    for (var x = -size.height; x < size.width + size.height; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x + size.height, size.height), lattice);
-      canvas.drawLine(Offset(x, size.height), Offset(x + size.height, 0), lattice);
-    }
-
-    // Веера в углах.
-    void fan(Offset c, double start, double r) {
-      final arc = Paint()
-        ..style = PaintingStyle.stroke
-        ..color = const Color(0x40FFD21F)
-        ..strokeWidth = 1.2;
-      for (var i = 1; i <= 6; i++) {
-        canvas.drawArc(Rect.fromCircle(center: c, radius: r * i / 6), start, math.pi / 2, false, arc);
+    final c = size.center(Offset.zero);
+    final r = size.width / 2;
+    final paint = Paint()
+      ..shader = SweepGradient(
+        colors: [for (final x in Deco.rainbow) x.withValues(alpha: .16)],
+      ).createShader(Rect.fromCircle(center: c, radius: r));
+    // Шесть рукавов логарифмической спирали.
+    for (var arm = 0; arm < 6; arm++) {
+      final path = Path();
+      final base = arm * math.pi / 3;
+      const steps = 90;
+      final outer = <Offset>[], inner = <Offset>[];
+      for (var i = 0; i <= steps; i++) {
+        final t = i / steps;
+        final rad = r * t;
+        final ang = base + t * 4.2;
+        final w = .22 * t + .02;
+        outer.add(c + Offset(math.cos(ang - w), math.sin(ang - w)) * rad);
+        inner.add(c + Offset(math.cos(ang + w), math.sin(ang + w)) * rad);
       }
-      final ray = Paint()
-        ..color = const Color(0x2EFFD21F)
-        ..strokeWidth = 1;
-      for (var i = 0; i <= 12; i++) {
-        final a = start + math.pi / 2 * i / 12;
-        canvas.drawLine(c, c + Offset(math.cos(a), math.sin(a)) * r, ray);
+      path.moveTo(c.dx, c.dy);
+      for (final p in outer) {
+        path.lineTo(p.dx, p.dy);
       }
+      for (final p in inner.reversed) {
+        path.lineTo(p.dx, p.dy);
+      }
+      path.close();
+      canvas.drawPath(path, paint);
     }
+  }
 
-    final r = math.min(size.shortestSide * .55, 260.0);
-    fan(Offset.zero, 0, r);
-    fan(Offset(size.width, size.height), math.pi, r);
-    fan(Offset(size.width, 0), math.pi / 2, r * .6);
-    fan(Offset(0, size.height), -math.pi / 2, r * .6);
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _RingsPainter extends CustomPainter {
+  const _RingsPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final colors = [Deco.gold, Deco.cyan, Deco.goldDeep, Deco.lime];
+    for (var i = 1; i < 26; i++) {
+      canvas.drawCircle(
+        c,
+        i * size.width / 52,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = colors[i % colors.length].withValues(alpha: .07),
+      );
+    }
   }
 
   @override
@@ -135,7 +204,7 @@ class _SunburstPainter extends CustomPainter {
     final r = size.width / 2;
     final p = Paint()
       ..isAntiAlias = true
-      ..shader = RadialGradient(colors: [color.withValues(alpha: .55), color.withValues(alpha: .05)])
+      ..shader = SweepGradient(colors: [for (final x in Deco.rainbow) x.withValues(alpha: .5)])
           .createShader(Rect.fromCircle(center: c, radius: r));
     final w = math.pi / rays * .55;
     final path = Path();
@@ -148,6 +217,14 @@ class _SunburstPainter extends CustomPainter {
         ..close();
     }
     canvas.drawPath(path, p);
+    // Затемнение к краям, чтобы лучи «исходили» из центра.
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..shader = const RadialGradient(colors: [Color(0x00000000), Color(0xCC07030F)], stops: [.1, .8])
+            .createShader(Rect.fromCircle(center: c, radius: r)),
+    );
   }
 
   @override
@@ -258,7 +335,7 @@ class DecoHeading extends StatelessWidget {
           flex: 12,
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(text.toUpperCase(), maxLines: 1, style: Deco.display(size, weight: 500, spacing: 4)),
+            child: Text(text.toUpperCase(), maxLines: 1, style: Deco.psy(size * 1.15, spacing: 2)),
           ),
         ),
         const SizedBox(width: 12),
@@ -344,8 +421,8 @@ class _GoldShimmerState extends State<GoldShimmer> with SingleTickerProviderStat
             shaderCallback: (r) => LinearGradient(
               begin: Alignment(x - 1, -.3),
               end: Alignment(x + 1, .3),
-              colors: const [Deco.goldDeep, Deco.gold, Color(0xFFFFF6CC), Deco.gold, Deco.goldDeep],
-              stops: const [0, .4, .5, .6, 1],
+              colors: const [Deco.gold, Deco.goldDeep, Deco.cyan, Deco.lime, Deco.gold],
+              stops: const [0, .3, .5, .7, 1],
             ).createShader(r),
             child: child,
           );
