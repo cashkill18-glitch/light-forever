@@ -1,5 +1,7 @@
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../core/schedule.dart';
@@ -24,6 +26,8 @@ class Notifier {
   );
 
   Future<void> init() async {
+    // В браузере и в Telegram локальных уведомлений нет.
+    if (kIsWeb) return;
     try {
       await _plugin.initialize(
         settings: const InitializationSettings(

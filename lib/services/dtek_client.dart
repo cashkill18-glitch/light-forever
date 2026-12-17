@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 import '../core/parser.dart';
@@ -33,7 +34,8 @@ class DtekClient {
         if (res.statusCode == 200) {
           final s = DtekParser.parseMirror(utf8.decode(res.bodyBytes));
           // Справочник улиц для поиска по адресу пробуем взять с сайта ДТЭК, не мешая основному графику.
-          unawaited(fetchPage(region).then((_) {}, onError: (_) {}));
+          // В браузере (и в Telegram) сайт ДТЭК закрыт для чужих страниц (CORS) — не пробуем.
+          if (!kIsWeb) unawaited(fetchPage(region).then((_) {}, onError: (_) {}));
           return s;
         }
         mirrorError = ParseException('Дзеркало графіків відповіло кодом ${res.statusCode}.');

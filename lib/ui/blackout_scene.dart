@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import 'deco.dart';
@@ -13,7 +14,7 @@ class BabaVoice {
   static AudioPlayer? _player;
   static Future<void>? _ready;
 
-  static bool get _disabled => Platform.environment.containsKey('FLUTTER_TEST');
+  static bool get _disabled => !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
   /// Заранее загружает звук (вызывается при старте приложения).
   static Future<void> warmUp() {
