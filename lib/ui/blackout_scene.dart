@@ -8,17 +8,39 @@ import 'deco.dart';
 import 'theme.dart';
 
 /// Голос из видео «зараз баба включе резервне живлення».
+/// Плеер создаётся один раз и держит звук загруженным, поэтому повтор начинается без задержки.
 class BabaVoice {
   static AudioPlayer? _player;
+  static Future<void>? _ready;
+
+  static bool get _disabled => Platform.environment.containsKey('FLUTTER_TEST');
+
+  /// Заранее загружает звук (вызывается при старте приложения).
+  static Future<void> warmUp() {
+    if (_disabled) return Future.value();
+    return _ready ??= () async {
+      try {
+        final p = AudioPlayer();
+        await p.setReleaseMode(ReleaseMode.stop);
+        await p.setSource(AssetSource('blackout/voice.mp3'));
+        _player = p;
+      } catch (_) {
+        _ready = null; // попробуем ещё раз при следующем запуске
+      }
+    }();
+  }
 
   static Future<void> play() async {
-    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (_disabled) return;
     try {
-      _player ??= AudioPlayer();
-      await _player!.stop();
-      await _player!.play(AssetSource('blackout/voice.mp3'));
+      await warmUp();
+      final p = _player;
+      if (p == null) return;
+      await p.stop();
+      await p.seek(Duration.zero);
+      await p.resume();
     } catch (_) {
-      // Нет звука на платформе или в тестах — молча пропускаем.
+      // Нет звука на платформе — молча пропускаем.
     }
   }
 
@@ -30,6 +52,10 @@ class BabaVoice {
 }
 
 /// Само видео (без звука, звук идёт отдельно) в круглой рамке с вращающимся радужным кольцом.
+///
+/// Видео — анимированный WebP 320×320, 30 кадров/с, ~0,6 МБ: его умеет любой Flutter без плагинов
+/// (на Windows у video_player нет официальной реализации). Кадры декодируются сразу в нужном
+/// размере экрана, а сам клип прогревается при запуске — без подтормаживаний и «чёрных» кадров.
 class BabaClip extends StatelessWidget {
   const BabaClip({super.key, required this.epoch, required this.onTap, this.size = 200});
 
@@ -38,7 +64,21 @@ class BabaClip extends StatelessWidget {
   final VoidCallback onTap;
   final double size;
 
-  static const image = AssetImage('assets/blackout/clip.webp');
+  static const _asset = AssetImage('assets/blackout/clip.webp');
+  static const defaultSize = 200.0;
+
+  /// Провайдер, декодирующий кадры прямо в размер на экране (меньше памяти и работы на кадр).
+  static ImageProvider provider(BuildContext context, {double size = defaultSize}) {
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
+    final px = ((size - 16) * dpr).round().clamp(64, 320);
+    return ResizeImage(_asset, width: px, height: px, allowUpscaling: false);
+  }
+
+  /// Прогрев: первый кадр готов до того, как понадобится.
+  static Future<void> warmUp(BuildContext context) => precacheImage(provider(context), context);
+
+  /// Сбрасывает кэш, чтобы следующий показ начался с первого кадра.
+  static void rewind(BuildContext context) => provider(context).evict();
 
   @override
   Widget build(BuildContext context) {
@@ -56,12 +96,15 @@ class BabaClip extends StatelessWidget {
               ClipOval(
                 child: SizedBox.square(
                   dimension: size - 16,
-                  child: Image(
-                    key: ValueKey(epoch),
-                    image: image,
-                    fit: BoxFit.cover,
-                    gaplessPlayback: true,
-                    filterQuality: FilterQuality.medium,
+                  child: RepaintBoundary(
+                    child: Image(
+                      key: ValueKey(epoch),
+                      image: provider(context, size: size),
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                      filterQuality: FilterQuality.low,
+                      excludeFromSemantics: true,
+                    ),
                   ),
                 ),
               ),

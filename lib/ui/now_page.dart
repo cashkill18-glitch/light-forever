@@ -318,7 +318,13 @@ class _StatusMedallionState extends State<StatusMedallion> with SingleTickerProv
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAnnounce());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Прогрев заранее, чтобы при отключении видео и звук пошли без задержки.
+      BabaClip.warmUp(context).catchError((_) {});
+      BabaVoice.warmUp();
+      _maybeAnnounce();
+    });
   }
 
   @override
@@ -342,8 +348,10 @@ class _StatusMedallionState extends State<StatusMedallion> with SingleTickerProv
     _replay(voice: widget.voice);
   }
 
+  /// Видео и голос стартуют вместе с начала.
   void _replay({bool voice = true}) {
-    BabaClip.image.evict();
+    // Первый показ берёт прогретый клип (он и так на первом кадре); повторы — с начала.
+    if (_clipEpoch > 0) BabaClip.rewind(context);
     setState(() => _clipEpoch++);
     if (voice) BabaVoice.play();
   }
