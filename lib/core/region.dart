@@ -22,11 +22,11 @@ class Region {
   Uri get ajaxUri => baseUri.replace(path: '/ua/ajax');
 
   static const all = <Region>[
-    Region('kem', 'Киев', hasCities: false, mirror: 'kyiv'),
-    Region('krem', 'Киевская область', mirror: 'kyiv-region'),
-    Region('dnem', 'Днепропетровская область', mirror: 'dnipro'),
-    Region('oem', 'Одесская область', mirror: 'odesa'),
-    Region('dem', 'Донецкая область'),
+    Region('kem', 'Київ', hasCities: false, mirror: 'kyiv'),
+    Region('krem', 'Київська область', mirror: 'kyiv-region'),
+    Region('dnem', 'Дніпропетровська область', mirror: 'dnipro'),
+    Region('oem', 'Одеська область', mirror: 'odesa'),
+    Region('dem', 'Донецька область'),
   ];
 
   static Region byCode(String? code) =>

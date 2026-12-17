@@ -44,7 +44,7 @@ class BabaClip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Видео: баба включает резервное питание. Нажмите, чтобы повторить со звуком.',
+      label: 'Відео: баба вмикає резервне живлення. Натисніть, щоб повторити зі звуком.',
       child: GestureDetector(
         onTap: onTap,
         child: MouseRegion(
@@ -211,7 +211,7 @@ class _GrannyPainter extends CustomPainter {
 
     // Ноги в валенках.
     final leg = Paint()
-      ..color = const Color(0xFF3A2A55)
+      ..color = const Color(0xFF3A2E26)
       ..strokeWidth = 6 * s
       ..strokeCap = StrokeCap.round;
     for (final ph in [a, a + math.pi]) {
@@ -221,7 +221,7 @@ class _GrannyPainter extends CustomPainter {
       canvas.drawRRect(
         RRect.fromRectAndRadius(Rect.fromCenter(center: foot + Offset(3 * s, 0), width: 13 * s, height: 6 * s),
             Radius.circular(3 * s)),
-        Paint()..color = const Color(0xFF241634),
+        Paint()..color = const Color(0xFF1E1714),
       );
     }
 
@@ -236,7 +236,7 @@ class _GrannyPainter extends CustomPainter {
       ..lineTo(19 * s, 6 * s)
       ..quadraticBezierTo(0, 10 * s, -19 * s, 6 * s)
       ..close();
-    canvas.drawPath(coat, Paint()..color = const Color(0xFF5B4A78));
+    canvas.drawPath(coat, Paint()..color = const Color(0xFF6B5A4A));
     // Пуговицы.
     for (var i = 0; i < 3; i++) {
       canvas.drawCircle(Offset(1 * s, (-38 + i * 12) * s), 1.8 * s, Paint()..color = Deco.cyan);
@@ -265,7 +265,7 @@ class _GrannyPainter extends CustomPainter {
     final shoulder = Offset(4 * s, -42 * s);
     final hand = shoulder + Offset(18 * s, 6 * s + math.sin(a) * 1.5 * s);
     canvas.drawLine(shoulder, hand, Paint()
-      ..color = const Color(0xFF5B4A78)
+      ..color = const Color(0xFF6B5A4A)
       ..strokeWidth = 6 * s
       ..strokeCap = StrokeCap.round);
     canvas.drawRect(Rect.fromCenter(center: hand + Offset(5 * s, 0), width: 12 * s, height: 5 * s),
@@ -287,7 +287,7 @@ class _GrannyPainter extends CustomPainter {
       Paint()
         ..shader = LinearGradient(colors: [
           Colors.white.withValues(alpha: .7 * flicker),
-          Deco.cyan.withValues(alpha: .35 * flicker),
+          const Color(0xFFFFE9B0).withValues(alpha: .35 * flicker),
           Deco.gold.withValues(alpha: 0),
         ], stops: const [0, .35, 1]).createShader(Rect.fromLTWH(tipW.dx, 0, len, h)),
     );

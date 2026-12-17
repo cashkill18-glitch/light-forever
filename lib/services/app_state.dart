@@ -139,8 +139,8 @@ class AppState extends ChangeNotifier {
           old != null &&
           settings.notifyOnUpdate &&
           ScheduleCodec.fingerprint(old, group) != ScheduleCodec.fingerprint(fresh, group)) {
-        await _notifier.showNow('График отключений изменился',
-            'Очередь ${Schedule.label(group)}: проверьте новое расписание');
+        await _notifier.showNow('Графік відключень змінився',
+            'Черга ${Schedule.label(group)}: перевірте новий розклад');
       }
       await _prefs?.setString('cache_${r.code}', jsonEncode(ScheduleCodec.encode(fresh)));
       await _prefs?.setString('lastFetch_${r.code}', lastFetch!.toIso8601String());
@@ -151,7 +151,7 @@ class AppState extends ChangeNotifier {
     } catch (e) {
       error = e is ParseException
           ? e.message
-          : 'Нет связи с источником графиков. ${schedule != null ? 'Показан сохранённый график.' : ''}';
+          : 'Немає зв’язку з джерелом графіків. ${schedule != null ? 'Показано збережений графік.' : ''}';
     } finally {
       loading = false;
       notifyListeners();
@@ -208,12 +208,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       _streets = await _client.loadStreets(region);
-      if (_streets == null) directoryError = 'ДТЭК не отдал список улиц.';
+      if (_streets == null) directoryError = 'ДТЕК не віддав список вулиць.';
     } catch (e) {
       directoryError = e is ParseException
-          ? 'Сайт ДТЭК сейчас не пускает автоматические запросы, поэтому списка улиц нет. '
-              'Выберите очередь вручную ниже.'
-          : 'Не удалось связаться с сайтом ДТЭК.';
+          ? 'Сайт ДТЕК зараз не пускає автоматичні запити, тому списку вулиць немає. '
+              'Оберіть чергу вручну нижче.'
+          : 'Не вдалося зв’язатися із сайтом ДТЕК.';
     } finally {
       directoryLoading = false;
       notifyListeners();
@@ -224,11 +224,11 @@ class AppState extends ChangeNotifier {
   Future<(Map<String, HouseInfo>, String?)> housesFor(String city, String street) async {
     try {
       final h = await _client.houses(region, city: city, street: street);
-      return (h, h.isEmpty ? 'ДТЭК не нашёл домов на этой улице.' : null);
+      return (h, h.isEmpty ? 'ДТЕК не знайшов будинків на цій вулиці.' : null);
     } catch (e) {
       return (
         const <String, HouseInfo>{},
-        e is ParseException ? e.message : 'Не удалось связаться с сайтом ДТЭК.',
+        e is ParseException ? e.message : 'Не вдалося зв’язатися із сайтом ДТЕК.',
       );
     }
   }

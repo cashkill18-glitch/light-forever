@@ -32,14 +32,14 @@ void main() {
       await tester.pumpWidget(LightForeverApp(state: state));
       await tester.pump();
       await tester.pumpAndSettle();
-      expect(find.text('ОЧЕРЕДЬ 1.1'), findsOneWidget);
+      expect(find.text('ЧЕРГА 1.1'), findsOneWidget);
       expect(find.text('LIGHT FOREVER'), size.width >= 760 ? findsNothing : findsOneWidget);
       expect(find.textContaining('08–09'), findsOneWidget);
 
       await tester.tap(find.textContaining('ЗАВТРА').first);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('ГРАФИКИ'));
+      await tester.tap(find.text('ГРАФІКИ'));
       await tester.pumpAndSettle();
       expect(find.text('1.2'), findsOneWidget);
       // Выбор очереди виден сразу, без ожидания сохранения.
@@ -47,11 +47,11 @@ void main() {
       await tester.pump();
       expect(state.settings.group, 'GPV1.2');
 
-      await tester.tap(find.text('НАСТРОЙКИ').last);
+      await tester.tap(find.text('НАЛАШТУВАННЯ').last);
       await tester.pumpAndSettle();
-      expect(find.text('МОЯ ОЧЕРЕДЬ'), findsOneWidget);
+      expect(find.text('МОЯ ЧЕРГА'), findsOneWidget);
       // В тестах сети нет: показывается либо выбор улицы, либо кнопка повтора.
-      expect(find.text('Улица').evaluate().isNotEmpty || find.text('Попробовать снова').evaluate().isNotEmpty, isTrue);
+      expect(find.text('Вулиця').evaluate().isNotEmpty || find.text('Спробувати ще').evaluate().isNotEmpty, isTrue);
       expect(tester.takeException(), isNull);
     });
   }

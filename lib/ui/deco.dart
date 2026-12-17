@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'interior.dart';
 import 'theme.dart';
 
 /// Отключает бесконечные анимации (для тестов и режима «уменьшить движение»).
@@ -49,26 +50,24 @@ class _DecoBackgroundState extends State<DecoBackground> with TickerProviderStat
             Widget layer(Widget child) => OverflowBox(minWidth: d, maxWidth: d, minHeight: d, maxHeight: d, child: child);
             return ClipRect(
               child: Stack(fit: StackFit.expand, children: [
+                const RepaintBoundary(child: CustomPaint(painter: WallpaperPainter())),
+                // Огромная ковровая розетка медленно вращается и «дышит» — психоделика на стене.
+                layer(ScaleTransition(
+                  scale: Tween(begin: .95, end: 1.08).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut)),
+                  child: RotationTransition(
+                    turns: _spin,
+                    child: RepaintBoundary(
+                      child: CustomPaint(size: Size.square(d), painter: const RosettePainter(opacity: .16)),
+                    ),
+                  ),
+                )),
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: RadialGradient(
-                      center: Alignment(0, -.5),
-                      radius: 1.3,
-                      colors: [Color(0xFF1E0B3A), Deco.black],
+                      center: Alignment(0, -.4),
+                      radius: 1.1,
+                      colors: [Color(0x00000000), Color(0xC0000000)],
                     ),
-                  ),
-                ),
-                layer(RotationTransition(
-                  turns: _spin,
-                  child: RepaintBoundary(child: CustomPaint(size: Size.square(d), painter: const _SpiralPainter())),
-                )),
-                layer(ScaleTransition(
-                  scale: Tween(begin: .92, end: 1.12).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut)),
-                  child: RepaintBoundary(child: CustomPaint(size: Size.square(d), painter: const _RingsPainter())),
-                )),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(radius: 1.0, colors: [Color(0x00000000), Color(0x99000000)]),
                   ),
                 ),
               ]),
@@ -79,72 +78,8 @@ class _DecoBackgroundState extends State<DecoBackground> with TickerProviderStat
       ]);
 }
 
-class _SpiralPainter extends CustomPainter {
-  const _SpiralPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width / 2;
-    final paint = Paint()
-      ..shader = SweepGradient(
-        colors: [for (final x in Deco.rainbow) x.withValues(alpha: .16)],
-      ).createShader(Rect.fromCircle(center: c, radius: r));
-    // Шесть рукавов логарифмической спирали.
-    for (var arm = 0; arm < 6; arm++) {
-      final path = Path();
-      final base = arm * math.pi / 3;
-      const steps = 90;
-      final outer = <Offset>[], inner = <Offset>[];
-      for (var i = 0; i <= steps; i++) {
-        final t = i / steps;
-        final rad = r * t;
-        final ang = base + t * 4.2;
-        final w = .22 * t + .02;
-        outer.add(c + Offset(math.cos(ang - w), math.sin(ang - w)) * rad);
-        inner.add(c + Offset(math.cos(ang + w), math.sin(ang + w)) * rad);
-      }
-      path.moveTo(c.dx, c.dy);
-      for (final p in outer) {
-        path.lineTo(p.dx, p.dy);
-      }
-      for (final p in inner.reversed) {
-        path.lineTo(p.dx, p.dy);
-      }
-      path.close();
-      canvas.drawPath(path, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _RingsPainter extends CustomPainter {
-  const _RingsPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final colors = [Deco.gold, Deco.cyan, Deco.goldDeep, Deco.lime];
-    for (var i = 1; i < 26; i++) {
-      canvas.drawCircle(
-        c,
-        i * size.width / 52,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = colors[i % colors.length].withValues(alpha: .07),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Вращающиеся лучи солнца за медальоном.
-/// Лучи рисуются один раз в отдельный слой, а вращает их компоновщик — без перерисовки каждый кадр.
+/// Вращающаяся ковровая розетка за медальоном.
+/// Розетка рисуется один раз в отдельный слой, а вращает их компоновщик — без перерисовки каждый кадр.
 class Sunburst extends StatefulWidget {
   const Sunburst({super.key, required this.color, this.rays = 36});
   final Color color;
@@ -175,7 +110,7 @@ class _SunburstState extends State<Sunburst> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
-        final d = math.sqrt(c.maxWidth * c.maxWidth + c.maxHeight * c.maxHeight);
+        final d = math.min(c.maxWidth, c.maxHeight);
         return ClipRect(
           child: OverflowBox(
             minWidth: d,
@@ -185,50 +120,12 @@ class _SunburstState extends State<Sunburst> with SingleTickerProviderStateMixin
             child: RotationTransition(
               turns: _c,
               child: RepaintBoundary(
-                child: CustomPaint(size: Size.square(d), painter: _SunburstPainter(widget.color, widget.rays)),
+                child: CustomPaint(size: Size.square(d), painter: const RosettePainter(opacity: .55)),
               ),
             ),
           ),
         );
       });
-}
-
-class _SunburstPainter extends CustomPainter {
-  _SunburstPainter(this.color, this.rays);
-  final Color color;
-  final int rays;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width / 2;
-    final p = Paint()
-      ..isAntiAlias = true
-      ..shader = SweepGradient(colors: [for (final x in Deco.rainbow) x.withValues(alpha: .5)])
-          .createShader(Rect.fromCircle(center: c, radius: r));
-    final w = math.pi / rays * .55;
-    final path = Path();
-    for (var i = 0; i < rays; i++) {
-      final a = i * 2 * math.pi / rays;
-      path
-        ..moveTo(c.dx, c.dy)
-        ..lineTo(c.dx + math.cos(a - w) * r, c.dy + math.sin(a - w) * r)
-        ..lineTo(c.dx + math.cos(a + w) * r, c.dy + math.sin(a + w) * r)
-        ..close();
-    }
-    canvas.drawPath(path, p);
-    // Затемнение к краям, чтобы лучи «исходили» из центра.
-    canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..shader = const RadialGradient(colors: [Color(0x00000000), Color(0xCC07030F)], stops: [.1, .8])
-            .createShader(Rect.fromCircle(center: c, radius: r)),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SunburstPainter old) => old.color != color || old.rays != rays;
 }
 
 /// Рамка со ступенчатыми углами и двойной линией.
@@ -421,7 +318,7 @@ class _GoldShimmerState extends State<GoldShimmer> with SingleTickerProviderStat
             shaderCallback: (r) => LinearGradient(
               begin: Alignment(x - 1, -.3),
               end: Alignment(x + 1, .3),
-              colors: const [Deco.gold, Deco.goldDeep, Deco.cyan, Deco.lime, Deco.gold],
+              colors: const [Deco.gold, Deco.lime, Color(0xFFE07A5F), Color(0xFF8FC1AE), Deco.gold],
               stops: const [0, .3, .5, .7, 1],
             ).createShader(r),
             child: child,

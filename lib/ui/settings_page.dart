@@ -32,7 +32,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _pickCity() async {
-    final v = await showPicker(context, title: 'Населённый пункт', options: DtekParser.cities(state.streets), selected: _city);
+    final v = await showPicker(context, title: 'Населений пункт', options: DtekParser.cities(state.streets), selected: _city);
     if (v == null || v == _city) return;
     setState(() {
       _city = v;
@@ -44,7 +44,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _pickStreet() async {
     final opts = DtekParser.streetsFor(state.streets, state.region.hasCities ? _city : null);
-    final v = await showPicker(context, title: 'Улица', options: opts, selected: _street);
+    final v = await showPicker(context, title: 'Вулиця', options: opts, selected: _street);
     if (v == null) return;
     setState(() {
       _street = v;
@@ -77,7 +77,7 @@ class _SettingsPageState extends State<SettingsPage> {
     if (h == null || h.isEmpty || !mounted) return;
     final v = await showPicker(
       context,
-      title: 'Дом',
+      title: 'Будинок',
       options: h.keys.toList(),
       selected: state.settings.house,
       grid: true,
@@ -88,8 +88,8 @@ class _SettingsPageState extends State<SettingsPage> {
     await state.chooseHouse(state.region.hasCities ? _city : '', _street, v, info);
     if (!mounted) return;
     setState(() => _msg = info.group == null
-        ? 'Для этого дома ДТЭК не указал очередь. Выберите её вручную ниже.'
-        : 'Готово: дом $v, очередь ${Schedule.label(info.group!)}.');
+        ? 'Для цього будинку ДТЕК не вказав черги. Оберіть її вручну нижче.'
+        : 'Готово: будинок $v, черга ${Schedule.label(info.group!)}.');
   }
 
   @override
@@ -113,8 +113,8 @@ class _SettingsPageState extends State<SettingsPage> {
         Narrow(
           maxWidth: 560,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            PageHeader(state: state, title: 'Настройки'),
-            section('Регион'),
+            PageHeader(state: state, title: 'Налаштування'),
+            section('Регіон'),
             DropdownMenu<String>(
               key: ValueKey('region-${s.region}'),
               initialSelection: s.region,
@@ -133,7 +133,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 for (final r in Region.all) DropdownMenuEntry(value: r.code, label: r.name),
               ],
             ),
-            section('Адрес'),
+            section('Адреса'),
             if (state.directoryLoading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
@@ -145,12 +145,12 @@ class _SettingsPageState extends State<SettingsPage> {
               OutlinedButton.icon(
                 onPressed: state.directoryLoading ? null : state.loadDirectory,
                 icon: const Icon(Icons.autorenew),
-                label: const Text('Попробовать снова'),
+                label: const Text('Спробувати ще'),
               ),
             ] else ...[
               if (region.hasCities) ...[
                 PickerField(
-                  label: 'Населённый пункт',
+                  label: 'Населений пункт',
                   value: _city,
                   enabled: state.streets != null,
                   onTap: _pickCity,
@@ -158,14 +158,14 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 12),
               ],
               PickerField(
-                label: 'Улица',
+                label: 'Вулиця',
                 value: _street,
                 enabled: state.streets != null && (!region.hasCities || _city.isNotEmpty),
                 onTap: _pickStreet,
               ),
               const SizedBox(height: 12),
               PickerField(
-                label: 'Дом',
+                label: 'Будинок',
                 value: _street == s.street && _city == s.city ? s.house : '',
                 enabled: !_busy && ((_houses?.isNotEmpty ?? false) || _street.isNotEmpty),
                 busy: _busy,
@@ -173,21 +173,21 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ],
             if (_msg != null) Notice(text: _msg!, icon: Icons.info_outline),
-            section('Очередь'),
+            section('Черга'),
             if (groups.isEmpty)
-              const Text('Список очередей появится после загрузки графика.', style: TextStyle(color: Deco.muted))
+              const Text('Список черг з’явиться після завантаження графіка.', style: TextStyle(color: Deco.muted))
             else ...[
               _CurrentQueue(group: s.group),
               const SizedBox(height: 14),
               QueuePicker(groups: groups, selected: s.group, onSelected: state.setGroup),
             ],
-            section('Уведомления'),
-            Text('Напоминать до отключения и включения', style: t.bodyMedium),
+            section('Сповіщення'),
+            Text('Нагадувати до відключення та ввімкнення', style: t.bodyMedium),
             const SizedBox(height: 8),
             SegmentedButton<int>(
               segments: const [
-                ButtonSegment(value: 0, label: Text('Выкл')),
-                ButtonSegment(value: 5, label: Text('5 мин')),
+                ButtonSegment(value: 0, label: Text('Вимк')),
+                ButtonSegment(value: 5, label: Text('5 хв')),
                 ButtonSegment(value: 15, label: Text('15')),
                 ButtonSegment(value: 30, label: Text('30')),
                 ButtonSegment(value: 60, label: Text('60')),
@@ -198,25 +198,25 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Сообщать об изменении графика'),
+              title: const Text('Повідомляти про зміну графіка'),
               value: s.notifyOnUpdate,
               onChanged: (v) => state.update((x) => x.notifyOnUpdate = v),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Голос бабы, когда пропадает свет'),
-              subtitle: const Text('«Зараз баба включе резервне живлення» — пока приложение открыто',
+              title: const Text('Голос баби, коли зникає світло'),
+              subtitle: const Text('«Зараз баба включе резервне живлення» — поки застосунок відкритий',
                   style: TextStyle(color: Deco.muted, fontSize: 12)),
               value: s.outageVoice,
               onChanged: (v) => state.update((x) => x.outageVoice = v),
             ),
-            section('Проверять сайт ДТЭК'),
+            section('Перевіряти сайт ДТЕК'),
             SegmentedButton<int>(
               segments: const [
-                ButtonSegment(value: 5, label: Text('5 мин')),
-                ButtonSegment(value: 15, label: Text('15 мин')),
-                ButtonSegment(value: 30, label: Text('30 мин')),
-                ButtonSegment(value: 60, label: Text('1 час')),
+                ButtonSegment(value: 5, label: Text('5 хв')),
+                ButtonSegment(value: 15, label: Text('15 хв')),
+                ButtonSegment(value: 30, label: Text('30 хв')),
+                ButtonSegment(value: 60, label: Text('1 год')),
               ],
               selected: {s.refreshMinutes},
               showSelectedIcon: false,
@@ -224,9 +224,9 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             const SizedBox(height: 28),
             Text(
-              'Графики ДТЭК берутся из открытого зеркала github.com/Baskerville42/outage-data-ua '
-              '(оно обновляется каждые несколько минут), а если оно недоступно — с сайта ${region.shutdownsUri.host}. '
-              'Время — киевское. Light Forever не связан с ДТЭК.',
+              'Графіки ДТЕК беруться з відкритого дзеркала github.com/Baskerville42/outage-data-ua '
+              '(воно оновлюється кожні кілька хвилин), а якщо воно недоступне — із сайту ${region.shutdownsUri.host}. '
+              'Час — київський. Light Forever не пов’язаний з ДТЕК.',
               style: const TextStyle(fontSize: 12, color: Deco.goldDim, height: 1.4),
             ),
           ]),
@@ -289,7 +289,7 @@ Future<String?> showPicker(
   return showGeneralDialog<String>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Закрыть',
+    barrierLabel: 'Закрити',
     barrierColor: Colors.black.withValues(alpha: .75),
     transitionDuration: const Duration(milliseconds: 260),
     transitionBuilder: (context, a, _, child) {
@@ -349,7 +349,7 @@ class _PickerDialogState extends State<_PickerDialog> {
                     IconButton(
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.close, color: Deco.gold),
-                      tooltip: 'Закрыть',
+                      tooltip: 'Закрити',
                     ),
                   ]),
                   const SizedBox(height: 10),
@@ -358,7 +358,7 @@ class _PickerDialogState extends State<_PickerDialog> {
                       autofocus: !widget.grid,
                       onChanged: (v) => setState(() => _q = v),
                       decoration: const InputDecoration(
-                        hintText: 'Поиск',
+                        hintText: 'Пошук',
                         prefixIcon: Icon(Icons.search, color: Deco.gold),
                       ),
                     ),
@@ -367,7 +367,7 @@ class _PickerDialogState extends State<_PickerDialog> {
                     child: list.isEmpty
                         ? const Padding(
                             padding: EdgeInsets.all(24),
-                            child: Text('Ничего не найдено', textAlign: TextAlign.center, style: TextStyle(color: Deco.muted)),
+                            child: Text('Нічого не знайдено', textAlign: TextAlign.center, style: TextStyle(color: Deco.muted)),
                           )
                         : widget.grid
                             ? GridView.extent(
@@ -403,7 +403,7 @@ class _PickerDialogState extends State<_PickerDialog> {
         alignment: Alignment.centerLeft,
         decoration: BoxDecoration(
           color: sel ? Deco.gold : null,
-          border: const Border(bottom: BorderSide(color: Color(0xFF2A1F3D))),
+          border: const Border(bottom: BorderSide(color: Color(0xFF2E241D))),
         ),
         child: Text(o,
             maxLines: 1,
@@ -432,7 +432,7 @@ class _PickerDialogState extends State<_PickerDialog> {
             child: Text(o, style: Deco.display(20, weight: 600, color: sel ? Deco.black : Deco.cream, spacing: .5)),
           ),
           if (sub != null)
-            Text('оч. $sub', style: TextStyle(fontSize: 11, color: sel ? Deco.black : Deco.muted)),
+            Text('черга $sub', style: TextStyle(fontSize: 11, color: sel ? Deco.black : Deco.muted)),
         ]),
       ),
     );
@@ -467,7 +467,7 @@ class _CurrentQueue extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(group == null ? 'ОЧЕРЕДЬ НЕ ВЫБРАНА' : 'МОЯ ОЧЕРЕДЬ',
+              child: Text(group == null ? 'ЧЕРГУ НЕ ОБРАНО' : 'МОЯ ЧЕРГА',
                   style: Deco.display(16, weight: 500, color: group == null ? Deco.gold : Deco.black, spacing: 3)),
             ),
           ),
@@ -492,7 +492,7 @@ class QueuePicker extends StatelessWidget {
         Semantics(
           button: true,
           selected: g == selected,
-          label: 'Очередь ${Schedule.label(g)}',
+          label: 'Черга ${Schedule.label(g)}',
           child: GestureDetector(
             onTap: () => onSelected(g),
             child: MouseRegion(

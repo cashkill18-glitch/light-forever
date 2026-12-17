@@ -14,8 +14,8 @@ class Notifier {
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(
       'outages',
-      'Отключения света',
-      channelDescription: 'Напоминания о плановых отключениях',
+      'Відключення світла',
+      channelDescription: 'Нагадування про планові відключення',
       importance: Importance.high,
       priority: Priority.high,
     ),
@@ -71,9 +71,9 @@ class Notifier {
       if (!at.isAfter(now)) continue;
       final hm = _hm(c.at);
       final (title, body) = switch (c.to) {
-        Slot.off => ('Через $minutesBefore мин отключат свет', 'Очередь ${Schedule.label(group)}: отключение в $hm'),
-        Slot.maybe => ('Через $minutesBefore мин возможно отключение', 'Очередь ${Schedule.label(group)}: с $hm'),
-        Slot.on => ('Через $minutesBefore мин должен появиться свет', 'Очередь ${Schedule.label(group)}: включение в $hm'),
+        Slot.off => ('За $minutesBefore хв вимкнуть світло', 'Черга ${Schedule.label(group)}: відключення о $hm'),
+        Slot.maybe => ('За $minutesBefore хв можливе відключення', 'Черга ${Schedule.label(group)}: з $hm'),
+        Slot.on => ('За $minutesBefore хв має з’явитися світло', 'Черга ${Schedule.label(group)}: увімкнення о $hm'),
         Slot.unknown => ('', ''),
       };
       if (title.isEmpty) continue;

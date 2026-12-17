@@ -36,7 +36,7 @@ class DtekClient {
           unawaited(fetchPage(region).then((_) {}, onError: (_) {}));
           return s;
         }
-        mirrorError = ParseException('Зеркало графиков ответило кодом ${res.statusCode}.');
+        mirrorError = ParseException('Дзеркало графіків відповіло кодом ${res.statusCode}.');
       } catch (e) {
         mirrorError = e;
       }
@@ -62,7 +62,7 @@ class DtekClient {
         .timeout(_timeout);
     _storeCookies(region, res);
     if (res.statusCode != 200) {
-      throw ParseException('Сайт ДТЭК ответил кодом ${res.statusCode}.');
+      throw ParseException('Сайт ДТЕК відповів кодом ${res.statusCode}.');
     }
     final page = DtekParser.parsePage(res.body);
     _pages[region.code] = page;
@@ -90,8 +90,8 @@ class DtekClient {
     try {
       page = _pages[region.code] ?? await fetchPage(region);
     } on ParseException {
-      throw ParseException('Сайт ДТЭК сейчас не пускает автоматические запросы, поэтому адрес не проверить. '
-          'Выберите очередь вручную ниже: её можно узнать на сайте ДТЭК в браузере.');
+      throw ParseException('Сайт ДТЕК зараз не пускає автоматичні запити, тому адресу не перевірити. '
+          'Оберіть чергу вручну нижче: її можна дізнатися на сайті ДТЕК у браузері.');
     }
     final res = await _http
         .post(region.ajaxUri,
@@ -115,10 +115,10 @@ class DtekClient {
         .timeout(_timeout);
     _storeCookies(region, res);
     if (res.statusCode != 200) {
-      throw ParseException('Сайт ДТЭК ответил кодом ${res.statusCode}.');
+      throw ParseException('Сайт ДТЕК відповів кодом ${res.statusCode}.');
     }
     if (DtekParser.isBlocked(res.body)) {
-      throw ParseException('Сайт ДТЭК временно не пустил запрос (антибот-защита).');
+      throw ParseException('Сайт ДТЕК тимчасово не пустив запит (антибот-захист).');
     }
     return DtekParser.parseHouses(res.body);
   }

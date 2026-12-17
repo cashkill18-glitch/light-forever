@@ -5,6 +5,7 @@ import '../services/app_state.dart';
 import 'blackout_scene.dart';
 import 'deco.dart';
 import 'hour_grid.dart';
+import 'interior.dart';
 import 'theme.dart';
 
 class NowPage extends StatefulWidget {
@@ -41,12 +42,12 @@ class _NowPageState extends State<NowPage> {
             child: Column(children: [
               const Icon(Icons.lightbulb_outline, size: 64, color: Deco.gold),
               const SizedBox(height: 18),
-              Text('ВЫБЕРИТЕ ОЧЕРЕДЬ', style: Deco.psy(30), textAlign: TextAlign.center),
+              Text('ОБЕРІТЬ ЧЕРГУ', style: Deco.psy(30), textAlign: TextAlign.center),
               const SizedBox(height: 10),
-              const Text('Укажите адрес или номер очереди, чтобы видеть, когда будет свет.',
+              const Text('Вкажіть адресу або номер черги, щоб бачити, коли буде світло.',
                   textAlign: TextAlign.center, style: TextStyle(color: Deco.muted)),
               const SizedBox(height: 26),
-              FilledButton(onPressed: widget.openSettings, child: const Text('ВЫБРАТЬ')),
+              FilledButton(onPressed: widget.openSettings, child: const Text('ОБРАТИ')),
             ]),
           ),
         ),
@@ -81,11 +82,11 @@ class _NowPageState extends State<NowPage> {
       if (state.house case final h? when h.hasOutage)
         Notice(
           icon: Icons.warning_amber,
-          text: '${h.outageType ?? 'Отключение'} по вашему адресу: с ${h.outageStart}'
+          text: '${h.outageType ?? 'Відключення'} по вашему адресу: с ${h.outageStart}'
               '${h.outageEnd != null ? ' до ${h.outageEnd}' : ''}',
         ),
       const SizedBox(height: 18),
-      const Reveal(delay: .3, child: DecoHeading('График отключений')),
+      const Reveal(delay: .3, child: DecoHeading('Графік відключень')),
       Reveal(
         delay: .35,
         child: DayTabs(index: _day, dates: dates, onChanged: (i) => setState(() => _day = i)),
@@ -98,8 +99,8 @@ class _NowPageState extends State<NowPage> {
           child: Text(
             [
               if (day != null) dateLong(day.date),
-              if (day?.isPlan ?? false) 'предварительный план',
-              if (s.updated != null) 'обновлено ${s.updated}',
+              if (day?.isPlan ?? false) 'попередній план',
+              if (s.updated != null) 'оновлено ${s.updated}',
             ].join(' · '),
             style: const TextStyle(fontSize: 13, color: Deco.muted),
           ),
@@ -113,7 +114,7 @@ class _NowPageState extends State<NowPage> {
                 key: ValueKey('none'),
                 padding: EdgeInsets.symmetric(vertical: 40),
                 child: Center(
-                  child: Text('ДТЭК ещё не опубликовал график на этот день',
+                  child: Text('ДТЕК ще не опублікував графік на цей день',
                       textAlign: TextAlign.center, style: TextStyle(color: Deco.muted)),
                 ),
               )
@@ -135,8 +136,8 @@ class _NowPageState extends State<NowPage> {
       const SizedBox(height: 18),
       if (state.lastFetch != null)
         Text(
-          'Проверено в ${hm(state.lastFetch!)}'
-          '${s.source == 'mirror' ? ' · данные ДТЭК через открытое зеркало' : ' · сайт ДТЭК'}',
+          'Перевірено о ${hm(state.lastFetch!)}'
+          '${s.source == 'mirror' ? ' · дані ДТЕК через відкрите дзеркало' : ' · сайт ДТЕК'}',
           style: const TextStyle(fontSize: 12, color: Deco.muted),
         ),
     ];
@@ -147,7 +148,7 @@ class _NowPageState extends State<NowPage> {
     if (off.isEmpty) {
       return [
         Center(
-          child: Text(d.groups.containsKey(group) ? 'ОТКЛЮЧЕНИЙ НЕТ' : 'НЕТ ДАННЫХ',
+          child: Text(d.groups.containsKey(group) ? 'ВІДКЛЮЧЕНЬ НЕМАЄ' : 'НЕМАЄ ДАНИХ',
               style: Deco.display(18, weight: 400, spacing: 4)),
         ),
       ];
@@ -186,7 +187,7 @@ class _NowPageState extends State<NowPage> {
 
   static String _duration(Duration d) {
     final h = d.inHours, m = d.inMinutes % 60;
-    return [if (h > 0) '$h ч', if (m > 0) '$m мин'].join(' ');
+    return [if (h > 0) '$h год', if (m > 0) '$m хв'].join(' ');
   }
 }
 
@@ -258,7 +259,7 @@ class _RefreshButtonState extends State<RefreshButton> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: 'Обновить',
+        message: 'Оновити',
         child: InkWell(
           onTap: widget.loading ? null : widget.onPressed,
           customBorder: const BeveledRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
@@ -365,17 +366,17 @@ class _StatusMedallionState extends State<StatusMedallion> with SingleTickerProv
     String sub;
     String? count;
     if (next == null) {
-      sub = slot == Slot.unknown ? 'График ещё не опубликован' : 'Без изменений в ближайшие 48 часов';
+      sub = slot == Slot.unknown ? 'Графік ще не опубліковано' : 'Без змін найближчі 48 годин';
     } else {
       final left = next.at.difference(now);
       count = left.inHours > 0
           ? '${left.inHours}:${(left.inMinutes % 60).toString().padLeft(2, '0')}'
-          : '${left.inMinutes} мин';
-      final when = next.at.day == now.day ? 'в ${hm(next.at)}' : 'завтра в ${hm(next.at)}';
+          : '${left.inMinutes} хв';
+      final when = next.at.day == now.day ? 'о ${hm(next.at)}' : 'завтра о ${hm(next.at)}';
       sub = switch (next.to) {
-        Slot.on => 'Включат $when',
-        Slot.off => 'Отключат $when',
-        Slot.maybe => 'Возможно отключение $when',
+        Slot.on => 'Увімкнуть $when',
+        Slot.off => 'Вимкнуть $when',
+        Slot.maybe => 'Можливе відключення $when',
         Slot.unknown => '',
       };
     }
@@ -393,25 +394,29 @@ class _StatusMedallionState extends State<StatusMedallion> with SingleTickerProv
         clipper: const ShapeBorderClipper(
             shape: BeveledRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(22)))),
         child: Stack(children: [
-          if (!dark) Positioned.fill(child: Sunburst(color: glowColor)),
-          if (dark)
-            const Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFF070912), Color(0xFF0B0B0B)],
-                  ),
-                ),
+          // Ковёр на стене; когда света нет — комната погружается в темноту.
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: dark ? 1 : 0),
+                duration: const Duration(milliseconds: 800),
+                builder: (context, v, _) => CustomPaint(painter: CarpetPainter(dim: v)),
               ),
+            ),
+          ),
+          if (!dark)
+            Positioned(
+              top: 40,
+              left: 0,
+              right: 0,
+              child: Center(child: SizedBox.square(dimension: 250, child: Sunburst(color: glowColor))),
             ),
           DecoFrame(
             color: dark ? Deco.goldDim : Deco.gold,
             step: 14,
             padding: EdgeInsets.fromLTRB(dark ? 10 : 24, 30, dark ? 10 : 24, 30),
             child: Column(children: [
-              Text('ОЧЕРЕДЬ ${Schedule.label(group)}', style: Deco.ornament(18, color: fg, spacing: 6)),
+              Text('ЧЕРГА ${Schedule.label(group)}', style: Deco.ornament(18, color: fg, spacing: 6)),
               const SizedBox(height: 14),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 600),

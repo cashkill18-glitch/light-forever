@@ -35,9 +35,9 @@ class _ShellState extends State<Shell> {
   void _go(int i) => setState(() => _index = i);
 
   static const _dest = [
-    (Icons.lightbulb_outline, Icons.lightbulb, 'Сейчас'),
-    (Icons.grid_view, Icons.grid_view_rounded, 'Графики'),
-    (Icons.tune, Icons.tune, 'Настройки'),
+    (Icons.lightbulb_outline, Icons.lightbulb, 'Зараз'),
+    (Icons.grid_view, Icons.grid_view_rounded, 'Графіки'),
+    (Icons.tune, Icons.tune, 'Налаштування'),
   ];
 
   @override

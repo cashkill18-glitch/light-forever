@@ -39,12 +39,12 @@ class DtekParser {
 
   static PageData parsePage(String html) {
     if (isBlocked(html)) {
-      throw ParseException('Сайт ДТЭК временно не пустил запрос (антибот-защита). Повторите позже.');
+      throw ParseException('Сайт ДТЕК тимчасово не пустив запит (антибот-захист). Спробуйте пізніше.');
     }
     final fact = extractObject(html, 'DisconSchedule.fact');
     final preset = extractObject(html, 'DisconSchedule.preset');
     if (fact == null && preset == null) {
-      throw ParseException('На странице ДТЭК не найден график. Возможно, сайт изменился.');
+      throw ParseException('На сторінці ДТЕК не знайдено графік. Можливо, сайт змінився.');
     }
     final csrf = RegExp(r'''<meta\s+name=["']csrf-token["']\s+content=["']([^"']+)''')
         .firstMatch(html)
@@ -70,13 +70,13 @@ class DtekParser {
   static Schedule parseMirror(String body) {
     final j = jsonDecode(body);
     if (j is! Map || (j['fact'] == null && j['preset'] == null)) {
-      throw ParseException('Зеркало графиков вернуло неожиданные данные.');
+      throw ParseException('Дзеркало графіків повернуло неочікувані дані.');
     }
     final fact = j['fact'], preset = j['preset'];
     final days = parseFact(fact);
     final plan = parsePreset(preset);
     if (days.isEmpty && plan.isEmpty) {
-      throw ParseException('В зеркале нет графика для этого региона.');
+      throw ParseException('У дзеркалі немає графіка для цього регіону.');
     }
     return Schedule(
       days: days,
@@ -180,7 +180,7 @@ class DtekParser {
     try {
       json = jsonDecode(body);
     } on FormatException {
-      throw ParseException('Сайт ДТЭК вернул не тот ответ. Повторите позже.');
+      throw ParseException('Сайт ДТЕК повернув не ту відповідь. Спробуйте пізніше.');
     }
     if (json is! Map || json['data'] is! Map) return const {};
     String? s(Object? v) => v == null || '$v'.trim().isEmpty ? null : '$v'.trim();

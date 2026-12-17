@@ -15,7 +15,7 @@ class DayTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const labels = ['Сегодня', 'Завтра'];
+    const labels = ['Сьогодні', 'Завтра'];
     return SizedBox(
       height: 54,
       child: CustomPaint(
@@ -217,7 +217,7 @@ class _HourCell extends StatelessWidget {
 
   String _describe() {
     if (a == b) return SlotStyle.text(a).toLowerCase();
-    return 'первые 30 мин — ${SlotStyle.text(a).toLowerCase()}, вторые — ${SlotStyle.text(b).toLowerCase()}';
+    return 'перші 30 хв — ${SlotStyle.text(a).toLowerCase()}, другі — ${SlotStyle.text(b).toLowerCase()}';
   }
 
   Widget? _icon(double size) {
@@ -249,7 +249,7 @@ class _CellPainter extends CustomPainter {
     final shape = steppedRect(r, 4);
     canvas.save();
     canvas.clipPath(shape);
-    canvas.drawRect(r, Paint()..color = const Color(0xFF1A1030));
+    canvas.drawRect(r, Paint()..color = const Color(0xFF241A15));
     paintSlot(canvas, Rect.fromLTWH(0, 0, size.width / 2, size.height), a, r);
     paintSlot(canvas, Rect.fromLTWH(size.width / 2, 0, size.width / 2, size.height), b, r);
     if (a != b) {
@@ -288,7 +288,7 @@ void paintSlot(Canvas canvas, Rect r, Slot s, [Rect? gradientArea]) {
     case Slot.on:
       break;
     case Slot.unknown:
-      canvas.drawRect(r, Paint()..color = const Color(0xFF2A1F3D));
+      canvas.drawRect(r, Paint()..color = const Color(0xFF2E241D));
   }
 }
 
@@ -334,13 +334,13 @@ class _StripPainter extends CustomPainter {
     final cw = (size.width - gap * (hours - 1)) / hours;
     final border = Paint()
       ..style = PaintingStyle.stroke
-      ..color = highlight ? Deco.gold : const Color(0xFF45346A)
+      ..color = highlight ? Deco.gold : const Color(0xFF5A4A3C)
       ..strokeWidth = highlight ? 1.4 : 1;
     final iconSize = math.min(size.height * .72, cw * .5);
     for (var hr = 0; hr < hours; hr++) {
       final cell = Rect.fromLTWH(hr * (cw + gap), 0, cw, size.height);
       final a = slots[hr * 2], b = slots[hr * 2 + 1];
-      canvas.drawRect(cell, Paint()..color = const Color(0xFF1A1030));
+      canvas.drawRect(cell, Paint()..color = const Color(0xFF241A15));
       paintSlot(canvas, Rect.fromLTWH(cell.left, 0, cw / 2, size.height), a);
       paintSlot(canvas, Rect.fromLTWH(cell.left + cw / 2, 0, cw / 2, size.height), b);
       if (a != b) {
@@ -360,8 +360,8 @@ class _StripPainter extends CustomPainter {
       final m = n.hour * 60 + n.minute;
       final x = (m ~/ 60) * (cw + gap) + (m % 60) / 60 * cw;
       canvas.drawLine(Offset(x, -4), Offset(x, size.height + 4), Paint()
-        ..color = Colors.white
-        ..strokeWidth = 2.5);
+        ..color = const Color(0xFFFF5A4E)
+        ..strokeWidth = 3);
     }
   }
 
@@ -380,11 +380,11 @@ class Legend extends StatelessWidget {
           Text(t, style: const TextStyle(fontSize: 13, color: Deco.muted)),
         ]);
     return Wrap(spacing: 18, runSpacing: 10, children: [
-      item(Slot.on, Slot.on, 'Свет есть'),
-      item(Slot.off, Slot.off, 'Света нет'),
-      item(Slot.off, Slot.on, 'Нет первые 30 мин'),
-      item(Slot.on, Slot.off, 'Нет вторые 30 мин'),
-      item(Slot.maybe, Slot.maybe, 'Возможно'),
+      item(Slot.on, Slot.on, 'Світло є'),
+      item(Slot.off, Slot.off, 'Світла немає'),
+      item(Slot.off, Slot.on, 'Немає перші 30 хв'),
+      item(Slot.on, Slot.off, 'Немає другі 30 хв'),
+      item(Slot.maybe, Slot.maybe, 'Можливо'),
     ]);
   }
 }

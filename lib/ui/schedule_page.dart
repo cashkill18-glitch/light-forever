@@ -34,12 +34,12 @@ class _SchedulePageState extends State<SchedulePage> {
         Narrow(
           maxWidth: 1000,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            PageHeader(state: state, title: 'Все очереди'),
+            PageHeader(state: state, title: 'Усі черги'),
             const SizedBox(height: 12),
             DayTabs(index: _day, dates: dates, onChanged: (i) => setState(() => _day = i)),
             const SizedBox(height: 10),
             if (day != null)
-              Text(dateLong(day.date) + (day.isPlan ? ' · предварительный план' : ''),
+              Text(dateLong(day.date) + (day.isPlan ? ' · попередній план' : ''),
                   style: const TextStyle(fontSize: 13, color: Deco.muted)),
             const SizedBox(height: 12),
             if (s != null && day != null)
@@ -49,7 +49,7 @@ class _SchedulePageState extends State<SchedulePage> {
             else if (day == null)
               const Padding(
                 padding: EdgeInsets.only(top: 40),
-                child: Center(child: Text('ДТЭК ещё не опубликовал график на этот день', style: TextStyle(color: Deco.muted))),
+                child: Center(child: Text('ДТЕК ще не опублікував графік на цей день', style: TextStyle(color: Deco.muted))),
               )
             else ...[
               for (final (i, g) in s.groups.where((g) => day.groups.containsKey(g) || g == mine).indexed)
@@ -69,7 +69,7 @@ class _SchedulePageState extends State<SchedulePage> {
               const SizedBox(height: 24),
               const Legend(),
               const SizedBox(height: 10),
-              const Text('Нажмите на строку, чтобы выбрать свою очередь.',
+              const Text('Натисніть на рядок, щоб обрати свою чергу.',
                   style: TextStyle(fontSize: 13, color: Deco.goldDim)),
             ],
           ]),
@@ -118,7 +118,7 @@ class _QueueRow extends StatelessWidget {
     return Semantics(
       button: true,
       selected: mine,
-      label: 'Очередь ${Schedule.label(group)}',
+      label: 'Черга ${Schedule.label(group)}',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
